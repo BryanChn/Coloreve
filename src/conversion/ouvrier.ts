@@ -1,9 +1,10 @@
 /** Web Worker : la conversion tourne à côté, l'écran reste fluide. */
 import { convertir } from './convertir';
 import type { Cadre, Etape, Options } from './types';
+import visages from './visages.bin?inline';
 
-// Chargé une fois. S'il manque, la conversion marche quand même, sans soin particulier des visages.
-const modele = fetch(new URL('./visages.bin', import.meta.url)).then((r) => (r.ok ? r.arrayBuffer() : undefined)).catch(() => undefined);
+// Le modèle est rangé dans le fichier du worker : certains hébergeurs refusent de servir un « .bin ».
+const modele = Uint8Array.from(atob(visages.slice(visages.indexOf(',') + 1)), (c) => c.charCodeAt(0)).buffer;
 
 self.onmessage = async (e: MessageEvent<{ fichier: Blob; options: Options; cadre?: Cadre }>) => {
   try {
@@ -26,7 +27,7 @@ self.onmessage = async (e: MessageEvent<{ fichier: Blob; options: Options; cadre
     const etapes: Etape[] = [{ nom: 'ouverture', ms: performance.now() - debut }];
     const coloriage = convertir({ largeur: toile.width, hauteur: toile.height, pixels: data }, e.data.options, {
       etapes, avancement: (part, nom) => self.postMessage({ type: 'avancement', part, nom }),
-    }, await modele);
+    }, modele);
     // L'image recadrée est gardée avec le coloriage, pour la comparaison de la fin.
     // Le JPEG n'a pas de transparence : on met le même fond blanc que pendant la conversion.
     ctx.globalCompositeOperation = 'destination-over';

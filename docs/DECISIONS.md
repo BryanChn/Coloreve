@@ -32,3 +32,4 @@ Code dans `src/conversion/`, écrit pour le projet. Le dépôt `paintbynumbersge
 - **Pas de contour entre deux zones remplies** : le dépôt de pigment au bord suffit, et la photo reste plus reconnaissable.
 - **Polices livrées avec le jeu** : Rosarivo et Figtree, licence SIL OFL 1.1.
 - **Lien de test** : page privée hébergée sur claude.ai, visible par Bryan seul. Ce n'est pas l'adresse définitive.
+- **Le modèle des visages est rangé dans le fichier du worker** : certains hébergeurs refusent de servir un fichier `.bin`.
