@@ -1,6 +1,7 @@
 node_modules/
 dist/
 /resultats/
+/captures/
 # Photos personnelles : jamais dans Git
 /perso/
 IMG_*

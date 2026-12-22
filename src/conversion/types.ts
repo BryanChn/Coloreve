@@ -37,6 +37,8 @@ export interface Coloriage {
   pixelArt: boolean;
   /** Nombre de visages repérés (ils reçoivent plus de détails). */
   visages: number;
+  /** Taille du plus grand visage, en pixels de travail ; 0 s'il n'y en a pas. */
+  plusGrandVisage: number;
   palette: [number, number, number][];
   zones: Zone[];
   /** Numéro de zone de chaque pixel : sert à savoir quelle zone est touchée. */
@@ -49,5 +51,15 @@ export interface Coloriage {
 
 export interface Etape {
   nom: string;
+  ms: number;
+}
+
+/** Partie de l'image à garder, en proportion de sa largeur et de sa hauteur (de 0 à 1). */
+export interface Cadre { x: number; y: number; l: number; h: number }
+
+export interface Resultat {
+  coloriage: Coloriage;
+  /** L'image recadrée, telle qu'elle a été convertie. */
+  original: Blob;
   ms: number;
 }

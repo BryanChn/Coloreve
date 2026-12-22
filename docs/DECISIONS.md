@@ -20,3 +20,15 @@ Code dans `src/conversion/`, écrit pour le projet. Le dépôt `paintbynumbersge
 - **Contours partagés** : chaque frontière est calculée une fois et sert aux deux zones voisines, donc aucun trou possible.
 - **Écart entre couleurs** : au moins 9, 7 ou 5,5 (CIEDE2000) selon le niveau. Une image presque grise reçoit donc moins de couleurs que prévu.
 - **Zoom maximal** : à calculer pour chaque coloriage, pour que la plus petite zone (champ `rayon`) fasse au moins 11 px de rayon à l'écran.
+
+## 22 décembre 2026 : comment le jeu dessine et sauvegarde
+
+- **React pour l'interface, une classe à part pour la feuille.** `Toile` dessine dans un canvas et ne passe pas par React : pendant un zoom, il faut une image toutes les 16 ms.
+- **Deux images en mémoire.** Pendant un geste, on déplace une image déjà peinte ; à l'arrêt, on redessine net. Repeindre 700 zones à chaque image serait trop lent.
+- **L'état change avant l'animation.** Une zone est « remplie » dès l'appui, la couleur s'étale ensuite. Deux appuis rapides comptent donc tous les deux.
+- **L'ordre des zones est sauvegardé**, pas seulement la liste : il servira à la vidéo accélérée.
+- **Une écriture à la fois.** Si on remplit dix zones pendant une sauvegarde, une seule autre suit, avec le dernier état.
+- **L'adresse suit l'écran** (`#importer`, `#c-…`), pour que le bouton retour d'Android fonctionne.
+- **Pas de contour entre deux zones remplies** : le dépôt de pigment au bord suffit, et la photo reste plus reconnaissable.
+- **Polices livrées avec le jeu** : Rosarivo et Figtree, licence SIL OFL 1.1.
+- **Lien de test** : page privée hébergée sur claude.ai, visible par Bryan seul. Ce n'est pas l'adresse définitive.

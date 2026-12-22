@@ -1,7 +1,7 @@
 /**
  * Détection de visages, entièrement sur le téléphone : aucune image ne sort d'ici.
  * Adaptation en TypeScript de pico.js (Nenad Markuš, licence MIT, github.com/tehnokv/picojs).
- * Le modèle (public/visages.bin, 240 Ko) vient du même projet.
+ * Le modèle (visages.bin, 240 Ko) vient du même projet.
  */
 
 export interface Visage {

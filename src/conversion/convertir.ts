@@ -124,7 +124,8 @@ export function convertir(source: ImageRGBA, options: Options, suivi: Suivi = {}
   const { boucles, frontieres } = tracerContours(d.carte, nombre, w, h, !pixelArt);
   const pos = centres(d.carte, nombre, w, h);
   const res: Coloriage = {
-    largeur: w, hauteur: h, visages: visages.length, reglage: dessin ? 'dessin' : 'photo', pixelArt, palette,
+    largeur: w, hauteur: h, visages: visages.length,
+    plusGrandVisage: Math.max(0, ...visages.map((v) => v.taille)), reglage: dessin ? 'dessin' : 'photo', pixelArt, palette,
     zones: couleur.map((c, i) => ({ couleur: c, aire: d.aire[i], x: pos[i].x, y: pos[i].y, rayon: pos[i].rayon, boucles: boucles[i] })),
     carte: Uint16Array.from(d.carte),
     frontieres,
