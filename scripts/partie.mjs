@@ -68,8 +68,16 @@ const ecran = (z, cadrage) => {
 const faites = async () => (await lireBase()).avancee?.ordre.length ?? 0;
 const dedans = ([x, y]) => x > boite.x + 2 && y > boite.y + 2 && x < boite.x + boite.width - 2 && y < boite.y + boite.height - 2;
 
-// Repères : éteints au départ, allumés à la demande, choix retenu.
-const oeil = page.getByRole('button', { name: 'Montrer où va la couleur' });
+// Difficulté : moyen au départ, le choix est retenu.
+const mode = async (nom, capture) => {
+  await page.getByRole('button', { name: /^Difficulté/ }).tap();
+  await page.getByRole('radio', { name: nom, exact: true }).tap();
+  await attendre(200);
+  if (capture) await photo(capture);
+  await page.getByRole('button', { name: 'Continuer' }).tap();
+  await attendre(400);
+};
+const indice = page.getByRole('button', { name: 'Un indice' });
 const ambre = () => page.locator('.toile').evaluate((el) => {
   const d = el.getContext('2d').getImageData(0, 0, el.width, el.height).data;
   let n = 0;
@@ -81,18 +89,22 @@ await page.locator('.pastille').nth(1).tap();
 await attendre(400);
 verifier((await ambre()) === 0, 'aucune zone allumée après le choix d’une couleur');
 await photo('06b-couleur-choisie');
-await oeil.tap();
-await attendre(400);
-await photo('06c-reperes');
-verifier((await ambre()) > 0, 'les repères allument les zones');
+await mode('Facile', '06c-reglage');
+await photo('06d-facile');
+verifier((await ambre()) > 0 && await indice.isVisible(), 'facile : zones allumées et indices');
 await page.reload();
 await page.locator('.toile').waitFor();
 await attendre(700);
-verifier((await ambre()) > 0, 'le choix des repères est retenu');
-await oeil.tap();
+verifier((await ambre()) > 0, 'la difficulté est retenue');
+await mode('Difficile');
+await photo('06e-difficile');
+verifier((await ambre()) === 0 && !(await indice.isVisible()), 'difficile : ni zones allumées ni indices');
+await mode('Moyen');
 await page.locator('.pastille').first().tap();
 await attendre(400);
-verifier((await ambre()) === 0, 'les repères s’éteignent');
+verifier((await ambre()) === 0 && await indice.isVisible(), 'moyen : indices, sans zones allumées');
+
+verifier((await faites()) === 0, 'changer de difficulté ne remplit rien');
 
 // Mauvaise couleur : rien ne se remplit.
 const autre = base.zones.filter((z) => z.couleur !== 0).sort((a, b) => b.rayon - a.rayon)[0];
@@ -166,7 +178,7 @@ for (let tour = 0; tour < 4000; tour++) {
   const { avancee } = await lireBase();
   const n = avancee.ordre.length;
   if (n === base.zones.length) break;
-  if (n > base.zones.length * 0.5 && captures === 0) { captures++; await attendre(1200); await photo('12-moitie'); }
+  if (n > base.zones.length * 0.5 && captures === 0) { captures++; await attendre(1200); await photo('12-moitie'); await mode('Difficile'); await mode('Moyen'); verifier((await faites()) === n, "changer de difficulté en cours garde l'avancée"); }
   const vues = base.zones.map((z, i) => ({ ...z, i })).filter((z) => z.couleur === avancee.active && !avancee.ordre.includes(z.i) && z.rayon * min * avancee.cadrage.zoom > 7 && dedans(ecran(z, avancee.cadrage)));
   if (vues.length) for (const z of vues) await page.touchscreen.tap(...ecran(z, avancee.cadrage));
   else {
