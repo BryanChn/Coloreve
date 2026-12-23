@@ -112,3 +112,54 @@ export function plans(d: Crayon, ...liste: [string, ...Point[]][]) {
 export function rayons(d: Crayon, x: number, y: number, r0: number, r1: number, n: number, couleurs: string[], depart = 0) {
   for (let i = 0; i < n; i++) d.pose(couleurs[i % couleurs.length], secteur(x, y, r0, r1, depart + (i * 2 * Math.PI) / n, depart + ((i + 1) * 2 * Math.PI) / n));
 }
+
+// --- Pour les dessins très détaillés ---
+
+/** Remplit une forme d'écailles, posées du bas vers le haut. Une couleur par rang, ou en suivant `choix`. */
+export function ecailles(d: Crayon, forme: Forme, [x0, y0, x1, y1]: [number, number, number, number], pas: number, couleurs: string[], choix = (rang: number, i: number) => rang + i) {
+  d.dans(forme, () => {
+    const n = Math.ceil((y1 - y0) / (pas * 0.62)), m = Math.ceil((x1 - x0) / pas) + 1;
+    for (let r = n; r >= 0; r--) for (let i = 0; i <= m; i++) {
+      d.pose(couleurs[choix(r, i) % couleurs.length], ovale(x0 + (i - (r % 2 ? 0.5 : 0)) * pas, y0 + r * pas * 0.62, pas * 0.56, pas * 0.66));
+    }
+  });
+}
+
+/** Grande feuille coupée par sa nervure, chaque moitié en bandes qui alternent. */
+export function palme(d: Crayon, x: number, y: number, longueur: number, largeur: number, angle: number, couleurs: [string, string, string?], n = 5, pli = 0) {
+  d.a(x, y, { angle }, () => {
+    const f = feuille(0, 0, longueur, largeur, 0, pli), [a, b, nervure] = couleurs, l = longueur / n, e = largeur * 0.6;
+    d.pose(a, f);
+    d.dans(f, () => {
+      const milieu = (u: number) => pli * 4 * (u / longueur) * (1 - u / longueur);
+      for (let i = 0; i < n; i++) for (const s of [-1, 1]) {
+        const u = i * l, v = u + l;
+        d.pose((i + (s > 0 ? 1 : 0)) % 2 ? a : b, [u, milieu(u), v, milieu(v), v + e * 0.7, milieu(v) + s * e * 1.4, u + e * 0.7, milieu(u) + s * e * 1.4]);
+      }
+      if (nervure) d.pose(nervure, ruban([0, 0, 13], [longueur * 0.5, pli, 12], [longueur * 0.8, pli * 0.64, 11]));
+    });
+  });
+}
+
+/** Rangée de livres debout, de x0 à x1, posés sur `y`. Tranches, étiquettes et penchés varient avec `hasard`. */
+export function livres(d: Crayon, x0: number, x1: number, y: number, h: number, couleurs: string[], ors: string[], hasard: () => number) {
+  let x = x0, avant = -1;
+  while (x1 - x > 14) {
+    let l = 16 + Math.floor(hasard() * 12);
+    if (x1 - x - l < 15) l = x1 - x;
+    let k = Math.floor(hasard() * couleurs.length);
+    if (k === avant) k = (k + 1) % couleurs.length;
+    avant = k;
+    const t = h * (0.74 + 0.24 * hasard()), haut = y - t, genre = Math.floor(hasard() * 4), or = ors[Math.floor(hasard() * ors.length)];
+    d.pose(couleurs[k], [x, y, x, haut, x + l, haut, x + l, y]);
+    if (genre === 0) d.pose(or, [x, haut + 12, x + l, haut + 12, x + l, haut + 26, x, haut + 26]);
+    if (genre === 1) { d.pose(or, [x, haut + 11, x + l, haut + 11, x + l, haut + 24, x, haut + 24]); d.pose(or, [x, y - 26, x + l, y - 26, x + l, y - 13, x, y - 13]); }
+    if (genre === 2) d.pose(or, [x, haut + t * 0.32, x + l, haut + t * 0.32, x + l, haut + t * 0.62, x, haut + t * 0.62]);
+    x += l;
+  }
+}
+
+/** Feuille à deux tons, coupée dans la longueur. */
+export function feuille2(d: Crayon, x: number, y: number, longueur: number, largeur: number, angle: number, clair: string, fonce: string) {
+  d.a(x, y, { angle }, () => { const f = feuille(0, 0, longueur, largeur, 0); d.pose(clair, f); d.dans(f, () => d.pose(fonce, [0, 0, longueur, 0, longueur, largeur, 0, largeur])); });
+}

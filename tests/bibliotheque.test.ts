@@ -7,8 +7,8 @@ import { ecart2000, rgbVersLab } from '../src/conversion/couleur';
 
 const dessins = THEMES.flatMap((t) => t.dessins);
 
-it('a quatre thèmes de cinq dessins, et rien d’oublié', () => {
-  expect(THEMES.map((t) => t.dessins.length)).toEqual([5, 5, 5, 5]);
+it('a six thèmes de cinq dessins, et rien d’oublié', () => {
+  expect(THEMES.map((t) => t.dessins.length)).toEqual([5, 5, 5, 5, 5, 5]);
   expect(Object.keys(modeles).sort()).toEqual(dessins.map((e) => e.id).sort());
 });
 
@@ -18,6 +18,11 @@ describe.each(dessins)('$titre', ({ id, zones }) => {
   it('annonce le bon nombre de zones et a sa vignette', () => {
     expect(c.zones.length).toBe(zones);
     expect(existsSync(`public/bibliotheque/${id}.webp`)).toBe(true);
+  });
+
+  it.runIf(id.startsWith('defi-') || id.startsWith('pixel-'))('est nettement plus long que les autres', () => {
+    expect(c.zones.length).toBeGreaterThanOrEqual(600);
+    expect(c.palette.length).toBeGreaterThanOrEqual(18);
   });
 
   it('n’a que des zones touchables, chacune avec son chiffre dedans', () => {

@@ -34,6 +34,13 @@ Code dans `src/conversion/`, écrit pour le projet. Le dépôt `paintbynumbersge
 - **Lien de test** : page privée hébergée sur claude.ai, visible par Bryan seul. Ce n'est pas l'adresse définitive.
 - **Le modèle des visages est rangé dans le fichier du worker** : certains hébergeurs refusent de servir un fichier `.bin`.
 
+## 23 décembre 2026 : des dessins plus coriaces
+
+- **Bryan demande plus de zones et du pixel art.** Deux thèmes de cinq dessins : « Grands défis » (626 à 795 zones, 22 à 25 couleurs) et « Pixel art » (624 à 758 zones, 18 à 20 couleurs). Les autres dessins ont 163 à 412 zones.
+- **« Plus de pixels art » compris comme « davantage »** : il n'y en avait pas dans la bibliothèque.
+- **La taille minimale d'une zone ne change pas.** La difficulté vient du nombre, pas de zones impossibles à toucher.
+- **Carrés de 16 px, feuille de 45 sur 64.** Des carrés voisins de la même couleur forment une seule zone ; les trames en damier donnent beaucoup de petites zones, comme dans les vieux jeux.
+
 ## 23 décembre 2026 : la bibliothèque est dessinée en code
 
 - **15 créations originales**, tracées pour le jeu avec des formes géométriques (`src/bibliotheque/`). Aucune image reprise ailleurs, donc aucune licence à suivre. Les figures grecques sont du domaine commun, leur dessin est à nous.

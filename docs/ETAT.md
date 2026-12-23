@@ -5,7 +5,7 @@
 - **Étape 1, preuve de conversion** : faite. Sujet reconnaissable sur les 12 cas, regardés un par un.
 - **Étape 2, direction artistique** : voir [DA.md](DA.md).
 - **Étape 3, jeu jouable** : faite, voir la [spécification](specs/etape-3-jeu-jouable.md). Importer, recadrer, colorier, sauvegarder, ranger, terminer, comparer, garder l'image.
-- **Étape 4, bibliothèque et finitions** : faite sur `develop`. Installation, hors ligne, sauvegarde de secours, et [bibliothèque](specs/etape-4-bibliotheque.md) de 20 dessins en 4 thèmes, dont Noël.
+- **Étape 4, bibliothèque et finitions** : faite sur `develop`. Installation, hors ligne, sauvegarde de secours, et [bibliothèque](specs/etape-4-bibliotheque.md) de 30 dessins en 6 thèmes, dont Noël, Grands défis et Pixel art.
 
 ## Essayer le jeu
 
@@ -17,6 +17,7 @@ Où trouver quoi : `src/jeu/partie.ts` (règles), `src/jeu/toile.ts` (gestes et 
 
 - Un dessin = un fichier dans `src/bibliotheque/dessins/`, une ligne dans `src/bibliotheque/catalogue.ts`, une vignette dans `public/bibliotheque/`.
 - Outils de dessin : `crayon.ts` (formes, ombres, encre) et `motifs.ts` (nuages, fleurs, champignons…).
+- Pixel art : `carre: CARRE` dans le dessin, et les outils de `pixels.ts` (pavés, petites images écrites en lettres, trames). On peut aussi poser des formes souples : tout est transformé en carrés à la fin.
 - Regarder un dessin : `npm run bibliotheque -- /tmp/dessins meduse`. Refaire les vignettes : `npm run bibliotheque`. Le test vérifie le nombre de zones annoncé, les couleurs et la taille des zones.
 - Jouer un dessin en entier : `npm run build`, puis `npm run partie-bibliotheque -- captures animaux-fenetre`.
 
@@ -36,7 +37,8 @@ Fluidité, vibrations, collage d'une image depuis le clavier Android, vitesse de
 
 ## Limites connues
 
-- Bibliothèque : 30 à 98 zones par dessin ont un rayon de moins de 7 px dans le dessin (étoiles, feuilles) ; il faut zoomer pour les toucher.
+- Grands défis : jusqu'à 390 zones sur 795 ont un rayon de moins de 7 px dans le dessin ; c'est voulu, il faut zoomer. Au zoom maximal, toutes se touchent.
+- Bibliothèque, autres thèmes : 30 à 98 zones par dessin ont un rayon de moins de 7 px dans le dessin (étoiles, feuilles) ; il faut zoomer pour les toucher.
 - Mise à jour du jeu : fermer puis rouvrir la prend. Recharger le même onglet la laisse parfois en attente, car Chrome attend que l'ancien service worker ait fini.
 - Un dessin de la bibliothèque déjà commencé garde ses zones d'origine, même si le dessin est retouché ensuite.
 

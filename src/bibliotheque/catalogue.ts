@@ -21,6 +21,26 @@ export const THEMES: Theme[] = [
     ],
   },
   {
+    nom: 'Grands défis',
+    dessins: [
+      { id: 'defi-bibliotheque', titre: 'La bibliothèque du soir', zones: 795, phrase: 'Voilà. Tous les livres sont rangés, même le chat.' },
+      { id: 'defi-jungle', titre: 'Le tigre de la jungle', zones: 709, phrase: 'Voilà. Il te regarde depuis le début.' },
+      { id: 'defi-phenix', titre: 'Le phénix', zones: 626, phrase: 'Voilà. Il renaît, plume après plume.' },
+      { id: 'defi-abysses', titre: 'Le poulpe des abysses', zones: 772, phrase: 'Voilà. Huit bras, et pas un de trop.' },
+      { id: 'defi-falaise', titre: 'Le village sur la falaise', zones: 769, phrase: 'Voilà. Les volets s’ouvrent sur la mer.' },
+    ],
+  },
+  {
+    nom: 'Pixel art',
+    dessins: [
+      { id: 'pixel-chateau', titre: 'Le château au couchant', zones: 758, phrase: 'Voilà. Le pont est baissé, entre.' },
+      { id: 'pixel-potions', titre: 'L’atelier de la sorcière', zones: 693, phrase: 'Voilà. Le chaudron mijote tout seul.' },
+      { id: 'pixel-loutre', titre: 'La loutre au coquillage', zones: 713, phrase: 'Voilà. Elle ne lâchera pas son coquillage.' },
+      { id: 'pixel-dragon', titre: 'Le dragon au trésor', zones: 712, phrase: 'Voilà. Le trésor est bien gardé.' },
+      { id: 'pixel-ile', titre: 'La carte de l’île', zones: 624, phrase: 'Voilà. L’aventure commence à la plage.' },
+    ],
+  },
+  {
     nom: 'Aventure et fantasy',
     dessins: [
       { id: 'aventure-champignon', titre: 'La maison champignon', zones: 250, phrase: 'Voilà. Il y a de la lumière, on t’attend.' },
