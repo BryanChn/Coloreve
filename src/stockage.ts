@@ -58,6 +58,32 @@ export async function creer(fiche: Omit<Fiche, 'id' | 'creeLe' | 'modifieLe' | '
   return id;
 }
 
+export interface Tout { fiches: Fiche[]; dessins: Dessin[]; avancees: Avancee[] }
+
+export async function toutLire(): Promise<Tout> {
+  let lu: IDBRequest[] = [];
+  // Une seule transaction : les trois listes décrivent bien le même instant.
+  await transaction([...TABLES], 'readonly', (t) => { lu = TABLES.map((n) => t(n).getAll()); });
+  return { fiches: lu[0].result, dessins: lu[1].result, avancees: lu[2].result };
+}
+
+export async function toutRemettre(tout: Tout): Promise<number> {
+  const ici = new Map((await lister()).map((f) => [f.id, f.faites]));
+  const utiles = tout.fiches.filter((f) => f.faites > (ici.get(f.id) ?? -1));
+  const dessins = new Map(tout.dessins.map((d) => [d.id, d])), avancees = new Map(tout.avancees.map((a) => [a.id, a]));
+  if (utiles.some((f) => !dessins.has(f.id))) throw new Error('Sauvegarde incomplète');
+  await transaction([...TABLES], 'readwrite', (t) => {
+    for (const f of utiles) {
+      t('fiches').put(f);
+      t('dessins').put(dessins.get(f.id));
+      const a = avancees.get(f.id);
+      if (a) t('avancees').put(a);
+    }
+  });
+  abonnes.forEach((f) => f());
+  return utiles.length;
+}
+
 export async function lister(): Promise<Fiche[]> {
   const l = await transaction<Fiche[]>(['fiches'], 'readonly', (t) => t('fiches').getAll());
   return l.sort((a, b) => b.modifieLe - a.modifieLe);

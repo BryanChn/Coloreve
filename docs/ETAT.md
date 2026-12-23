@@ -5,7 +5,7 @@
 - **Étape 1, preuve de conversion** : faite. Sujet reconnaissable sur les 12 cas, regardés un par un.
 - **Étape 2, direction artistique** : voir [DA.md](DA.md).
 - **Étape 3, jeu jouable** : faite, voir la [spécification](specs/etape-3-jeu-jouable.md). Importer, recadrer, colorier, sauvegarder, ranger, terminer, comparer, garder l'image.
-- **Étape 4, bibliothèque et finitions** : à faire.
+- **Étape 4, bibliothèque et finitions** : commencée. Installation, hors ligne et sauvegarde de secours faites. Bibliothèque à faire.
 
 ## Essayer le jeu
 
@@ -37,11 +37,15 @@ Fluidité, vibrations, collage d'une image depuis le clavier Android, vitesse de
 - Certains dessins très ombrés sont pris pour des photos ; le réglage manuel corrige.
 
 - Image en largeur sur un téléphone tenu droit : le dessin entier est petit, il faut zoomer.
-- Les coloriages vivent dans le navigateur, liés à l'adresse du jeu. Changer d'adresse ne les emporte pas : l'export de secours doit exister avant l'adresse définitive.
+- Les coloriages vivent dans le navigateur, liés à l'adresse du jeu. Pour changer d'adresse ou de téléphone : bouton de sauvegarde de l'accueil, puis « Ouvrir une sauvegarde » de l'autre côté.
+- Sur iPhone, l'appli installée et Safari n'ont pas les mêmes données : installer avant de commencer un coloriage.
+
+## Mise en ligne
+
+Vercel, branche `main`. Chaque fusion dans `main` met le jeu à jour ; les téléphones prennent la nouvelle version au lancement qui suit son téléchargement. En-têtes de sécurité et adresse cachée des moteurs de recherche : `vercel.json`. Pour tester : `npm run build`, puis `npm run hors-ligne -- tests/images/animal.jpg captures`.
 
 ## Ensuite
 
 1. Corriger ce que Bryan remarque sur son téléphone.
-2. Export et import de secours des coloriages.
-3. Bibliothèque : aventure et fantasy, mythologie grecque, animaux.
-4. Installation sur l'écran d'accueil et hors ligne, puis adresse définitive.
+2. Bibliothèque : aventure et fantasy, mythologie grecque, animaux.
+3. Test par sa copine.

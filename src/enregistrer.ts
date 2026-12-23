@@ -1,10 +1,10 @@
-/** Donne une image à l'utilisatrice, selon ce que permet l'endroit où le jeu est ouvert. */
+/** Donne un fichier (image, sauvegarde) à l'utilisatrice, selon ce que permet l'endroit où le jeu est ouvert. */
 
 interface Claude { use(nom: 'downloads'): Promise<{ save(r: { filename: string; data: Blob }): Promise<unknown> } | null> }
 
 export type Issue = 'fait' | 'annule' | 'impossible';
 
-export async function enregistrerImage(image: Blob, nom: string): Promise<Issue> {
+export async function enregistrerFichier(image: Blob, nom: string): Promise<Issue> {
   const claude = (window as { claude?: Claude }).claude;
   if (claude?.use) {
     // Lien de test hébergé sur claude.ai : la page n'a pas le droit de télécharger elle-même.

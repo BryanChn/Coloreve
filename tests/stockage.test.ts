@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { expect, it, vi } from 'vitest';
 import { Partie } from '../src/jeu/partie';
 import { charger, creer, enregistrerAvancee, lister, modifierFiche, recommencer, sauveur, supprimer } from '../src/stockage';
+import { exporter, restaurer } from '../src/secours';
 import { bandes } from './aide';
 
 const image = new Blob(['x']);
@@ -56,4 +57,29 @@ it('signale un échec puis un retour à la normale', async () => {
   casse = false;
   await sauver();
   expect(signaler.mock.calls).toEqual([[false], [true]]);
+});
+
+it('exporte puis restaure à l’identique, sans jamais faire reculer un coloriage', async () => {
+  for (const f of await lister()) await supprimer(f.id);
+  const id = await nouveau();
+  await enregistrerAvancee(id, { ordre: [2, 0], active: 1, cadrage: { cx: 1, cy: 2, zoom: 3 } });
+  const avant = await charger(id);
+  const fichier = await exporter();
+  expect(await restaurer(fichier)).toBe(0);
+  await enregistrerAvancee(id, { ordre: [2, 0, 1], active: 1, cadrage: null });
+  expect(await restaurer(fichier)).toBe(0);
+  expect((await charger(id))!.fiche.faites).toBe(3);
+  await supprimer(id);
+  expect(await restaurer(fichier)).toBe(1);
+  const apres = (await charger(id))!;
+  expect(apres.dessin.coloriage).toEqual(avant!.dessin.coloriage);
+  expect(apres.avancee).toEqual(avant!.avancee);
+  expect(await apres.dessin.original.text()).toBe('x');
+});
+
+it('refuse un fichier étranger ou abîmé sans rien changer', async () => {
+  const avant = await lister();
+  await expect(restaurer(new Blob(['{"a":1}']))).rejects.toThrow();
+  await expect(restaurer(new Blob(['pas du json']))).rejects.toThrow();
+  expect(await lister()).toEqual(avant);
 });

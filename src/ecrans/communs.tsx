@@ -6,6 +6,7 @@ const TRACES = {
   lune: <path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.500Z" />,
   entier: <path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4" />,
   plus: <path d="M6 12h.01M12 12h.01M18 12h.01" strokeWidth="2.6" />,
+  boite: <><path d="M12 4v10M8 10.5l4 4 4-4" /><path d="M5 16v3a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3" /></>,
   coche: <path d="M5 12.500l4.5 4.500L19 7.5" />,
   coller: <><rect x="6" y="5" width="12" height="16" rx="2" /><path d="M9.5 5V3.500h5V5M9.5 11h5M9.5 15h5" /></>,
 };

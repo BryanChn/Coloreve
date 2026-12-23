@@ -2,9 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { changerPiece, usePiece } from '../piece';
 import { aller } from '../route';
 import { lireCouleurs, Peinture, enBlob } from '../jeu/peinture';
+import { installer, remettreAPlusTard, useInstallation } from '../pwa/installer';
 import { charger, lister, modifierFiche, recommencer, suivreFiches, supprimer, type Fiche } from '../stockage';
 import { Feuille, Icone, useUrl } from './communs';
 import { COTE_VIGNETTE } from './Colorier';
+import { Secours } from './Secours';
 
 const imageDe = (d: DataTransfer | null) => [...(d?.files ?? [])].find((f) => f.type.startsWith('image/'));
 
@@ -14,6 +16,8 @@ export function Accueil({ importer }: { importer: (f: Blob) => void }) {
   const [panne, setPanne] = useState(false);
   const [menu, setMenu] = useState<Fiche | null>(null);
   const [coller, setColler] = useState(false);
+  const [secours, setSecours] = useState(false);
+  const installation = useInstallation();
   const [rayon, setRayon] = useState<string | null>(null);
 
   const relire = useCallback(() => lister().then((l) => { setFiches(l); setPanne(false); }, () => { setFiches([]); setPanne(true); }), []);
@@ -45,6 +49,7 @@ export function Accueil({ importer }: { importer: (f: Blob) => void }) {
     <main className="accueil">
       <header className="barre">
         <h1>Colorêve</h1>
+        <button className="rond" onClick={() => setSecours(true)} aria-label="Sauvegarder ou restaurer mes coloriages"><Icone nom="boite" /></button>
         <button className="rond" onClick={changerPiece} aria-label={piece === 'nuit' ? 'Passer en mode jour' : 'Passer en mode nuit'}>
           <Icone nom={piece === 'nuit' ? 'soleil' : 'lune'} />
         </button>
@@ -52,6 +57,15 @@ export function Accueil({ importer }: { importer: (f: Blob) => void }) {
 
       <div className="defile">
         {panne && <p className="mot" role="alert">Le navigateur refuse l'accès à tes coloriages enregistrés. S'il est en navigation privée, ouvre le jeu dans une fenêtre normale.</p>}
+        {installation && (
+          <section className="mot installer">
+            <p>{installation === 'bouton' ? "Garde Colorêve sur ton écran d'accueil : il s'ouvrira comme une appli, même sans internet." : "Garde Colorêve sur ton écran d'accueil avant de commencer : touche Partager, puis « Sur l'écran d'accueil »."}</p>
+            <div className="cote">
+              {installation === 'bouton' && <button className="lien" onClick={installer}>Installer</button>}
+              <button className="lien" onClick={remettreAPlusTard}>Plus tard</button>
+            </div>
+          </section>
+        )}
         {fiches && !fiches.length && !panne && (
           <section className="vide">
             <svg className="goutte" viewBox="0 0 120 120" aria-hidden="true">
@@ -82,6 +96,7 @@ export function Accueil({ importer }: { importer: (f: Blob) => void }) {
       </footer>
 
       {coller && <Coller importer={importer} fermer={() => setColler(false)} />}
+      {secours && <Secours vide={!fiches?.length} fermer={() => setSecours(false)} />}
       {menu && <Menu fiche={menu} collections={collections} fermer={() => setMenu(null)} relire={relire} />}
     </main>
   );

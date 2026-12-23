@@ -33,3 +33,10 @@ Code dans `src/conversion/`, écrit pour le projet. Le dépôt `paintbynumbersge
 - **Polices livrées avec le jeu** : Rosarivo et Figtree, licence SIL OFL 1.1.
 - **Lien de test** : page privée hébergée sur claude.ai, visible par Bryan seul. Ce n'est pas l'adresse définitive.
 - **Le modèle des visages est rangé dans le fichier du worker** : certains hébergeurs refusent de servir un fichier `.bin`.
+
+## 23 décembre 2026 : mise en ligne et hors ligne
+
+- **Vercel, avec l'accord de Bryan.** L'adresse est publique, mais elle demande aux moteurs de recherche de l'ignorer.
+- **La page ne peut rien envoyer ailleurs.** La règle de sécurité (`Content-Security-Policy`) n'autorise que l'adresse du jeu : même une erreur de code ne pourrait pas faire partir une photo.
+- **Service worker écrit à la main**, 30 lignes : il garde tout le jeu sur le téléphone. Une nouvelle version attend le lancement suivant, pour ne jamais couper une partie.
+- **Sauvegarde de secours en un seul fichier JSON.** La restaurer n'efface rien et ne fait jamais reculer un coloriage plus avancé.

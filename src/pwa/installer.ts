@@ -1,0 +1,43 @@
+/** Installation sur l'écran d'accueil et fonctionnement hors ligne. */
+import { useSyncExternalStore } from 'react';
+
+interface Invitation extends Event { prompt(): Promise<unknown> }
+
+let invitation: Invitation | null = null;
+const abonnes = new Set<() => void>();
+const prevenir = () => abonnes.forEach((f) => f());
+const CLE = 'coloreve.plus-tard';
+let plusTard = false;
+try { plusTard = localStorage.getItem(CLE) === '1'; } catch { /* on proposera de nouveau */ }
+
+const installee = matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+const dansUnCadre = self !== top;
+const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+/** 'bouton' : le navigateur sait installer. 'iphone' : il faut passer par le menu de partage. */
+const etat = () => (installee || dansUnCadre || plusTard ? null : invitation ? 'bouton' : iphone ? 'iphone' : null);
+export const useInstallation = () => useSyncExternalStore((f) => { abonnes.add(f); return () => { abonnes.delete(f); }; }, etat);
+
+export function installer() {
+  const i = invitation;
+  invitation = null;
+  void i?.prompt().catch(() => {});
+  prevenir();
+}
+export function remettreAPlusTard() {
+  plusTard = true;
+  try { localStorage.setItem(CLE, '1'); } catch { /* tant pis */ }
+  prevenir();
+}
+
+export function preparer() {
+  addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); invitation = e as Invitation; prevenir(); });
+  addEventListener('appinstalled', () => { invitation = null; prevenir(); });
+  if (!import.meta.env.PROD || dansUnCadre || !('serviceWorker' in navigator)) return;
+  void navigator.serviceWorker.register('./sw.js').then((r) => {
+    // Une version téléchargée la dernière fois attend : on la prend maintenant, avant que la partie ne commence.
+    if (!r.waiting || !navigator.serviceWorker.controller) return;
+    navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
+    r.waiting.postMessage('prendre-la-suite');
+  }).catch(() => { /* le jeu marche, mais seulement en ligne */ });
+}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { enregistrerImage, nomDeFichier } from '../enregistrer';
+import { enregistrerFichier, nomDeFichier } from '../enregistrer';
 import { Partie } from '../jeu/partie';
 import { css, enBlob, lireCouleurs, luminance, nuancer, Peinture, type RVB } from '../jeu/peinture';
 import { Toile } from '../jeu/toile';
@@ -136,7 +136,7 @@ function Fin({ fiche, peinture, comparer, setComparer }: { fiche: Fiche; peintur
   }, [peinture]);
   const garder = useCallback(async () => {
     if (!image) return;
-    const issue = await enregistrerImage(image, nomDeFichier(fiche.titre));
+    const issue = await enregistrerFichier(image, nomDeFichier(fiche.titre));
     setMot(issue === 'fait' ? "C'est fait." : issue === 'annule' ? '' : "Je n'arrive pas à enregistrer l'image ici. Ouvre le jeu dans ton navigateur pour la garder.");
   }, [image, fiche.titre]);
   return (
