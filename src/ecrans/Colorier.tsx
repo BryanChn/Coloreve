@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { entree } from '../bibliotheque/catalogue';
+import type { Coloriage } from '../conversion/types';
 import { enregistrerFichier, nomDeFichier } from '../enregistrer';
 import { Partie } from '../jeu/partie';
 import { css, enBlob, lireCouleurs, luminance, nuancer, Peinture, type RVB } from '../jeu/peinture';
 import { Toile } from '../jeu/toile';
 import { changerPiece, usePiece } from '../piece';
 import { aller, retour } from '../route';
-import { charger, enregistrerAvancee, modifierFiche, sauveur, type Dessin, type Fiche } from '../stockage';
+import { charger, enregistrerAvancee, modifierFiche, sauveur, type Fiche } from '../stockage';
 import { Icone, useUrl } from './communs';
 
 export const COTE_VIGNETTE = 480;
 
-interface Ouvert { fiche: Fiche; dessin: Dessin; partie: Partie; peinture: Peinture }
+const nomCouleur = (c: Coloriage, i: number) => c.noms?.[i] ?? `Couleur ${i + 1}`;
+
+interface Ouvert { fiche: Fiche; original?: Blob; partie: Partie; peinture: Peinture }
 
 export function Colorier({ id }: { id: string }) {
   const [etat, setEtat] = useState<Ouvert | 'absent' | null>(null);
@@ -18,7 +22,7 @@ export function Colorier({ id }: { id: string }) {
     let parti = false;
     charger(id).then((r) => {
       if (parti) return;
-      setEtat(r ? { fiche: r.fiche, dessin: r.dessin, partie: new Partie(r.dessin.coloriage, r.avancee), peinture: new Peinture(r.dessin.coloriage) } : 'absent');
+      setEtat(r ? { fiche: r.fiche, original: r.dessin.original, partie: new Partie(r.dessin.coloriage, r.avancee), peinture: new Peinture(r.dessin.coloriage) } : 'absent');
     }, () => { if (!parti) setEtat('absent'); });
     return () => { parti = true; };
   }, [id]);
@@ -32,7 +36,7 @@ export function Colorier({ id }: { id: string }) {
   return etat ? <Jeu {...etat} /> : <main className="colorier" aria-busy="true" />;
 }
 
-function Jeu({ fiche, dessin, partie, peinture }: Ouvert) {
+function Jeu({ fiche, original, partie, peinture }: Ouvert) {
   const piece = usePiece();
   const el = useRef<HTMLCanvasElement>(null);
   const toile = useRef<Toile | null>(null);
@@ -76,13 +80,13 @@ function Jeu({ fiche, dessin, partie, peinture }: Ouvert) {
       </header>
       <div className="plateau">
         <canvas ref={el} className="toile" role="img" aria-label={`${fiche.titre}, ${partie.ordre.length} zones remplies sur ${partie.remplies.length}`} />
-        {comparer && <Comparer dessin={dessin} peinture={peinture} />}
+        {comparer && original && <Comparer original={original} peinture={peinture} />}
       </div>
       {panne && <p className="mot" role="alert">Je n'arrive pas à enregistrer. Ton avancée pourrait se perdre si tu fermes le jeu.</p>}
-      {fin ? <Fin fiche={fiche} peinture={peinture} comparer={comparer} setComparer={setComparer} /> : (
+      {fin ? <Fin fiche={fiche} peinture={peinture} comparable={!!original} comparer={comparer} setComparer={setComparer} /> : (
         <footer className="outils">
           <div className="ligne" style={partie.finie ? { visibility: 'hidden' } : undefined}>
-            <div className="enmain"><p className="grand">Couleur {active + 1}</p><p className="doux" aria-live="polite">encore {reste} zone{reste > 1 ? 's' : ''}</p></div>
+            <div className="enmain"><p className="grand">{nomCouleur(partie.coloriage, active)}</p><p className="doux" aria-live="polite">encore {reste} zone{reste > 1 ? 's' : ''}</p></div>
             <button className="rond" aria-label="Voir tout le dessin" onClick={() => toile.current?.toutVoir()}><Icone nom="entier" /></button>
             <button className="bouton plein" onClick={() => toile.current?.donnerIndice()}>Un indice</button>
           </div>
@@ -110,7 +114,7 @@ function Palette({ partie }: { partie: Partie }) {
         const reste = partie.reste(i), part = partie.faites[i] / partie.total[i];
         return (
           <button key={i} className="pastille" aria-pressed={i === active} disabled={!reste} onClick={() => partie.choisir(i)}
-            aria-label={`Couleur ${i + 1}, ${reste ? `reste ${reste}` : 'terminée'}`}>
+            aria-label={`Couleur ${i + 1}${partie.coloriage.noms ? `, ${partie.coloriage.noms[i]}` : ''}, ${reste ? `reste ${reste}` : 'terminée'}`}>
             <svg viewBox="0 0 64 64" aria-hidden="true">
               <circle className="piste" cx="32" cy="32" r="29.5" />
               <circle className="anneau" cx="32" cy="32" r="29.5" pathLength="100" strokeDasharray={`${part * 100} 100`} />
@@ -125,7 +129,7 @@ function Palette({ partie }: { partie: Partie }) {
   );
 }
 
-function Fin({ fiche, peinture, comparer, setComparer }: { fiche: Fiche; peinture: Peinture; comparer: boolean; setComparer: (v: boolean) => void }) {
+function Fin({ fiche, peinture, comparable, comparer, setComparer }: { fiche: Fiche; peinture: Peinture; comparable: boolean; comparer: boolean; setComparer: (v: boolean) => void }) {
   const [mot, setMot] = useState('');
   const [image, setImage] = useState<Blob | null>(null);
   // Prête d'avance : le téléphone n'accepte d'enregistrer que juste après un appui.
@@ -141,27 +145,27 @@ function Fin({ fiche, peinture, comparer, setComparer }: { fiche: Fiche; peintur
   }, [image, fiche.titre]);
   return (
     <footer className="outils fin">
-      <p className="grand">Voilà. Tout est en couleurs.</p>
+      <p className="grand">{entree(fiche.modele)?.phrase ?? 'Voilà. Tout est en couleurs.'}</p>
       <p className="doux" role="status">{mot || `${fiche.zones} zones, posées une à une.`}</p>
       <div className="ligne">
         <button className="bouton plein" disabled={!image} onClick={garder}>Garder l'image</button>
-        <button className="bouton" aria-pressed={comparer} onClick={() => setComparer(!comparer)}>{comparer ? 'Revenir au dessin' : 'Comparer'}</button>
+        {comparable && <button className="bouton" aria-pressed={comparer} onClick={() => setComparer(!comparer)}>{comparer ? 'Revenir au dessin' : 'Comparer'}</button>}
       </div>
     </footer>
   );
 }
 
 /** La photo d'origine et le coloriage, de part et d'autre d'une limite que l'on fait glisser. */
-function Comparer({ dessin, peinture }: { dessin: Dessin; peinture: Peinture }) {
+function Comparer({ original, peinture }: { original: Blob; peinture: Peinture }) {
   const [x, setX] = useState(50);
-  const photo = useUrl(dessin.original);
+  const photo = useUrl(original);
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const i = peinture.image(1600, lireCouleurs(), () => true), el = ref.current!;
     el.width = i.width; el.height = i.height;
     el.getContext('2d')!.drawImage(i, 0, 0);
   }, [peinture]);
-  const { largeur, hauteur } = dessin.coloriage;
+  const { largeur, hauteur } = peinture.c;
   return (
     <div className="comparer">
       <div className="photo" style={{ aspectRatio: `${largeur} / ${hauteur}`, '--r': largeur / hauteur } as React.CSSProperties}>

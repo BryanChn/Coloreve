@@ -67,6 +67,18 @@ main { height: 100vh; height: 100dvh; max-width: 640px; margin: auto; display: f
 .rayons button { height: 44px; padding: 0 16px; border-radius: 22px; background: var(--surface); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rayons button[aria-pressed='true'] { background: var(--accent); color: var(--sur-accent); font-weight: 600; }
 
+/* Bibliothèque */
+.onglets { flex: none; padding: 0 20px 18px; }
+.theme ul { list-style: none; display: flex; gap: 14px; margin: 0 -20px; padding: 4px 20px; overflow-x: auto; scrollbar-width: none; scroll-padding: 0 20px; scroll-snap-type: x proximity; overscroll-behavior-x: contain; }
+.theme ul::-webkit-scrollbar { display: none; }
+.theme li { flex: none; width: 152px; scroll-snap-align: start; }
+.theme .image { position: relative; display: block; }
+.theme .image img { display: block; height: auto; aspect-ratio: 45 / 64; }
+.theme .titre { padding-right: 0; white-space: normal; line-height: 1.25; text-wrap: balance; }
+.fait { position: absolute; right: 8px; top: 8px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--sur-accent); }
+.fait svg { width: 20px; height: 20px; }
+.voile { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 14px; background: rgb(20 8 18 / .62); color: #f7e6d6; font-weight: 600; }
+
 /* Panneau du bas */
 .feuille { border: 0; padding: 0; margin: auto auto 0; width: 100%; max-width: 640px; max-height: 90dvh; overflow-y: auto; background: var(--surface); color: var(--texte); border-radius: 26px 26px 0 0; }
 .feuille::backdrop { background: rgb(20 8 18 / .6); }

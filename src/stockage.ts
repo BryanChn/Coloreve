@@ -14,8 +14,10 @@ export interface Fiche {
   zones: number;
   faites: number;
   vignette: Blob;
+  /** Pour un dessin de la bibliothèque : son identifiant dans le catalogue. */
+  modele?: string;
 }
-export interface Dessin { id: string; coloriage: Coloriage; original: Blob }
+export interface Dessin { id: string; coloriage: Coloriage; /** Absente pour un dessin de la bibliothèque. */ original?: Blob }
 type Avancee = Progression & { id: string };
 
 const TABLES = ['fiches', 'dessins', 'avancees'] as const;
@@ -46,7 +48,7 @@ async function transaction<T>(tables: Table[], mode: IDBTransactionMode, f: (t: 
   });
 }
 
-export async function creer(fiche: Omit<Fiche, 'id' | 'creeLe' | 'modifieLe' | 'faites' | 'zones' | 'collection'>, coloriage: Coloriage, original: Blob): Promise<string> {
+export async function creer(fiche: Omit<Fiche, 'id' | 'creeLe' | 'modifieLe' | 'faites' | 'zones' | 'collection'>, coloriage: Coloriage, original?: Blob): Promise<string> {
   const maintenant = Date.now();
   const id = maintenant.toString(36) + Math.random().toString(36).slice(2, 7);
   await transaction(['fiches', 'dessins'], 'readwrite', (t) => {

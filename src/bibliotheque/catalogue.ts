@@ -1,0 +1,46 @@
+/** La liste des dessins, sans les dessins eux-mêmes : c'est tout ce que l'accueil a besoin de connaître. */
+export interface Entree {
+  /** Nom du fichier dans `dessins/` et de la vignette dans `public/bibliotheque/`. */
+  id: string;
+  titre: string;
+  zones: number;
+  /** Dite à la fin, quand tout est colorié. */
+  phrase: string;
+}
+export interface Theme { nom: string; dessins: Entree[] }
+
+export const THEMES: Theme[] = [
+  {
+    nom: 'Aventure et fantasy',
+    dessins: [
+      { id: 'aventure-champignon', titre: 'La maison champignon', zones: 250, phrase: 'Voilà. Il y a de la lumière, on t’attend.' },
+      { id: 'aventure-gardien', titre: 'Le gardien des ruines', zones: 412, phrase: 'Voilà. Le gardien te laisse passer.' },
+      { id: 'aventure-ile', titre: 'L’île suspendue', zones: 169, phrase: 'Voilà. L’île peut reprendre son voyage.' },
+      { id: 'aventure-potions', titre: 'L’étagère aux potions', zones: 255, phrase: 'Voilà. La potion est prête.' },
+      { id: 'aventure-dragon', titre: 'Le dragon endormi', zones: 176, phrase: 'Voilà. Chut, il dort encore.' },
+    ],
+  },
+  {
+    nom: 'Mythologie grecque',
+    dessins: [
+      { id: 'mythologie-meduse', titre: 'Méduse', zones: 233, phrase: 'Voilà. Tu peux la regarder, maintenant.' },
+      { id: 'mythologie-pegase', titre: 'Pégase', zones: 163, phrase: 'Voilà. Le ciel est à lui.' },
+      { id: 'mythologie-chouette', titre: 'La chouette d’Athéna', zones: 288, phrase: 'Voilà. Elle veille sur la nuit.' },
+      { id: 'mythologie-ulysse', titre: 'Le chant de la sirène', zones: 211, phrase: 'Voilà. Le bateau a passé le rocher.' },
+      { id: 'mythologie-cerbere', titre: 'La sieste de Cerbère', zones: 281, phrase: 'Voilà. Trois têtes, un seul rêve.' },
+    ],
+  },
+  {
+    nom: 'Chats, chiens et loutres',
+    dessins: [
+      { id: 'animaux-loutres', titre: 'Patte dans la patte', zones: 382, phrase: 'Voilà. Le courant ne les séparera pas.' },
+      { id: 'animaux-fenetre', titre: 'Le chat à la fenêtre', zones: 231, phrase: 'Voilà. La ville s’endort derrière lui.' },
+      { id: 'animaux-automne', titre: 'Promenade d’automne', zones: 238, phrase: 'Voilà. On rentre, il commence à faire frais.' },
+      { id: 'animaux-plaid', titre: 'La sieste sur le plaid', zones: 297, phrase: 'Voilà. Personne n’ose plus bouger.' },
+      { id: 'animaux-temple', titre: 'La loutre du vieux temple', zones: 212, phrase: 'Voilà. La nuit est toute en couleurs.' },
+    ],
+  },
+];
+
+export const entree = (id: string | undefined) => (id ? THEMES.flatMap((t) => t.dessins).find((e) => e.id === id) : undefined);
+export const vignetteDe = (id: string) => `./bibliotheque/${id}.webp`;

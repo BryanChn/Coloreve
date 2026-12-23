@@ -40,6 +40,8 @@ export interface Coloriage {
   /** Taille du plus grand visage, en pixels de travail ; 0 s'il n'y en a pas. */
   plusGrandVisage: number;
   palette: [number, number, number][];
+  /** Petit nom de chaque couleur, pour un dessin de la bibliothèque. */
+  noms?: string[];
   zones: Zone[];
   /** Numéro de zone de chaque pixel : sert à savoir quelle zone est touchée. */
   carte: Uint16Array;

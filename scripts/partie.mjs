@@ -35,6 +35,7 @@ const lireBase = () => page.evaluate(() => new Promise((ok) => {
 }));
 
 await page.goto(adresse);
+await page.getByRole('radio', { name: 'Mes coloriages' }).tap();
 await page.getByText('Rien en cours').waitFor();
 await photo('01-accueil-vide');
 await page.locator('#fichier').setInputFiles(image);

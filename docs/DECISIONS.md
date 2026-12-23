@@ -34,6 +34,15 @@ Code dans `src/conversion/`, écrit pour le projet. Le dépôt `paintbynumbersge
 - **Lien de test** : page privée hébergée sur claude.ai, visible par Bryan seul. Ce n'est pas l'adresse définitive.
 - **Le modèle des visages est rangé dans le fichier du worker** : certains hébergeurs refusent de servir un fichier `.bin`.
 
+## 23 décembre 2026 : la bibliothèque est dessinée en code
+
+- **15 créations originales**, tracées pour le jeu avec des formes géométriques (`src/bibliotheque/`). Aucune image reprise ailleurs, donc aucune licence à suivre. Les figures grecques sont du domaine commun, leur dessin est à nous.
+- **Pas de conversion d'image pour ces dessins.** Convertir une image oblige à deviner où sont les zones. Ici on les connaît : le code pose des formes les unes sur les autres et ce qui reste visible devient les zones. Contours et chiffres passent ensuite par le même code que les photos.
+- **Couleurs nommées** (Lune, Écume, Olivier), comme prévu dans la charte. Un test refuse deux couleurs trop proches.
+- **Le dessin est calculé à l'ouverture**, dans un worker : 15 dessins pèsent 100 Ko de code et 450 Ko de vignettes, au lieu de plusieurs Mo de zones toutes faites.
+- **Deux onglets sur l'accueil**, « Mes coloriages » et « Bibliothèque ». Un dessin seulement ouvert ne va pas dans « Mes coloriages » : il y entre à la première zone remplie.
+- **Musique, Noël et Halloween attendent** : trois thèmes très soignés d'abord.
+
 ## 23 décembre 2026 : mise en ligne et hors ligne
 
 - **Vercel, avec l'accord de Bryan.** L'adresse est publique, mais elle demande aux moteurs de recherche de l'ignorer.
