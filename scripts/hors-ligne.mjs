@@ -101,8 +101,10 @@ const version = (p) => p.locator('meta[name=version]').count();
 await page.reload();
 for (let i = 0; i < 40 && !(await page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting)); i++) await page.waitForTimeout(200);
 verifier((await version(page)) === 0, 'la partie en cours garde son ancienne version');
-await page.reload();
-await page.waitForFunction(() => !!document.querySelector('meta[name=version]'), null, { timeout: 10_000 });
+// Fermer puis rouvrir, comme sur un téléphone. Recharger le même onglet ne suffit pas toujours (voir docs/ETAT.md).
+await page.close();
+page = await ouvrir();
+await page.locator('meta[name=version]').waitFor({ state: 'attached', timeout: 10_000 });
 await page.locator('.carte').waitFor();
 verifier((await page.evaluate(() => caches.keys())).length === 1, 'nouvelle version prise, ancienne effacée, coloriage toujours là');
 
@@ -111,7 +113,7 @@ verifier(!dehors.length, 'aucune requête vers un autre site ' + dehors.join(' '
 await contexte.setOffline(true);
 await page.getByRole('radio', { name: 'Bibliothèque' }).tap();
 await page.locator('.theme .ouvrir').first().waitFor();
-verifier(await page.evaluate(async () => { const l = [...document.querySelectorAll('.theme img')]; for (const i of l) { i.loading = 'eager'; await i.decode(); } return l.length === 15 && l.every((i) => i.naturalWidth > 0); }), 'les 15 vignettes présentes hors ligne');
+verifier(await page.evaluate(async () => { const l = [...document.querySelectorAll('.theme img')]; for (const i of l) { i.loading = 'eager'; await i.decode(); } return l.length === 20 && l.every((i) => i.naturalWidth > 0); }), 'les 20 vignettes présentes hors ligne');
 await page.locator('.theme .ouvrir').nth(3).tap();
 await page.locator('.toile').waitFor();
 verifier(true, 'un dessin de la bibliothèque s’ouvre sans internet');

@@ -42,6 +42,7 @@ Code dans `src/conversion/`, écrit pour le projet. Le dépôt `paintbynumbersge
 - **Le dessin est calculé à l'ouverture**, dans un worker : 15 dessins pèsent 100 Ko de code et 450 Ko de vignettes, au lieu de plusieurs Mo de zones toutes faites.
 - **Deux onglets sur l'accueil**, « Mes coloriages » et « Bibliothèque ». Un dessin seulement ouvert ne va pas dans « Mes coloriages » : il y entre à la première zone remplie.
 - **Musique, Noël et Halloween attendent** : trois thèmes très soignés d'abord.
+- **Noël ajouté le jour même**, avec l'accord de Bryan, pour être prêt avant le 25. Il est en tête de liste pendant les fêtes. Musique et Halloween attendent toujours.
 
 ## 23 décembre 2026 : mise en ligne et hors ligne
 

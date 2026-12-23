@@ -11,6 +11,16 @@ export interface Theme { nom: string; dessins: Entree[] }
 
 export const THEMES: Theme[] = [
   {
+    nom: 'Noël',
+    dessins: [
+      { id: 'noel-chat', titre: 'Le chat dans les guirlandes', zones: 269, phrase: 'Voilà. Le cadeau, c’était lui.' },
+      { id: 'noel-salon', titre: 'Le salon de Noël', zones: 279, phrase: 'Voilà. Le feu est bon, on reste encore un peu.' },
+      { id: 'noel-village', titre: 'Le village sous la neige', zones: 211, phrase: 'Voilà. Tout le village est rentré au chaud.' },
+      { id: 'noel-boule', titre: 'La boule à neige', zones: 265, phrase: 'Voilà. Secoue-la doucement, il neige encore.' },
+      { id: 'noel-epices', titre: 'La maison en pain d’épices', zones: 247, phrase: 'Voilà. Ça sent le miel et la cannelle.' },
+    ],
+  },
+  {
     nom: 'Aventure et fantasy',
     dessins: [
       { id: 'aventure-champignon', titre: 'La maison champignon', zones: 250, phrase: 'Voilà. Il y a de la lumière, on t’attend.' },
