@@ -11,7 +11,8 @@
 2. **Colorier** : toucher pour remplir, un ou deux doigts pour se déplacer, deux doigts pour zoomer, appui long pour prendre la couleur d'une zone, indice, voir tout, progression par couleur.
    - Un appui juste à côté d'une petite zone de la bonne couleur compte.
    - Au zoom maximal, la plus petite zone fait au moins 11 px de rayon.
-   - Une zone de la couleur active se repère sans se fier à la teinte : contour ambré foncé, chiffre plus gros.
+   - Les zones de la couleur en main ne sont pas allumées : on cherche les chiffres. L'œil en haut de l'écran les allume, et ce choix est retenu.
+   - Une zone allumée se repère sans se fier à la teinte : contour ambré foncé, chiffre plus gros.
    - Deux appuis très rapides sont tous les deux pris en compte.
 3. **Sauvegarder** : chaque zone remplie est enregistrée tout de suite. Fermer la page puis revenir rend la même avancée, la même couleur active et le même cadrage.
 4. **Mes coloriages** : en cours et terminés. Renommer, ranger dans une collection, recommencer, supprimer (avec confirmation).

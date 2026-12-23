@@ -50,3 +50,7 @@ Code dans `src/conversion/`, écrit pour le projet. Le dépôt `paintbynumbersge
 - **La page ne peut rien envoyer ailleurs.** La règle de sécurité (`Content-Security-Policy`) n'autorise que l'adresse du jeu : même une erreur de code ne pourrait pas faire partir une photo.
 - **Service worker écrit à la main**, 30 lignes : il garde tout le jeu sur le téléphone. Une nouvelle version attend le lancement suivant, pour ne jamais couper une partie.
 - **Sauvegarde de secours en un seul fichier JSON.** La restaurer n'efface rien et ne fait jamais reculer un coloriage plus avancé.
+
+## 23 décembre 2026 : premiers retours
+
+- **Les zones de la couleur en main ne s'allument plus.** Le jeu montrait tout de suite où colorier, alors que la joueuse veut du challenge. Cela change un point des instructions de départ (« zones de la couleur active mises en évidence »). L'indice reste là quand on bloque, et l'œil en haut de l'écran rallume tout.

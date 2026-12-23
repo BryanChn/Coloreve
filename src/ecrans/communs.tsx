@@ -4,6 +4,8 @@ const TRACES = {
   retour: <path d="M15 5l-7 7 7 7" />,
   soleil: <><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" /></>,
   lune: <path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.500Z" />,
+  oeil: <><path d="M3 12c2.4-4 5.4-6 9-6s6.600 2 9 6c-2.4 4-5.4 6-9 6s-6.600-2-9-6Z" /><circle cx="12" cy="12" r="2.6" /></>,
+  oeilBarre: <><path d="M3 12c2.4-4 5.4-6 9-6s6.600 2 9 6c-2.4 4-5.4 6-9 6s-6.600-2-9-6Z" /><circle cx="12" cy="12" r="2.6" /><path d="M5 19 19 5" /></>,
   entier: <path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4" />,
   plus: <path d="M6 12h.01M12 12h.01M18 12h.01" strokeWidth="2.6" />,
   boite: <><path d="M12 4v10M8 10.5l4 4 4-4" /><path d="M5 16v3a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3" /></>,
