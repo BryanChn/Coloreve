@@ -109,6 +109,8 @@ main { height: 100vh; height: 100dvh; max-width: 640px; margin: auto; display: f
 .choix { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); background: var(--surface); border-radius: 24px; padding: 2px; }
 .choix button { height: 44px; border-radius: 22px; }
 .choix button[aria-checked='true'] { background: var(--texte); color: var(--fond); font-weight: 600; }
+.feuille .choix { background: var(--fond); }
+.explication { min-height: 3em; }
 
 /* Coloriage */
 .plateau { flex: 1; min-height: 0; position: relative; }

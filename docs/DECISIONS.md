@@ -53,4 +53,5 @@ Code dans `src/conversion/`, écrit pour le projet. Le dépôt `paintbynumbersge
 
 ## 23 décembre 2026 : premiers retours
 
-- **Les zones de la couleur en main ne s'allument plus.** Le jeu montrait tout de suite où colorier, alors que la joueuse veut du challenge. Cela change un point des instructions de départ (« zones de la couleur active mises en évidence »). L'indice reste là quand on bloque, et l'œil en haut de l'écran rallume tout.
+- **Les zones de la couleur en main ne s'allument plus.** Le jeu montrait tout de suite où colorier, alors que la joueuse veut du challenge. Cela change un point des instructions de départ (« zones de la couleur active mises en évidence »). L'indice reste là quand on bloque.
+- **Trois difficultés : Facile, Moyen, Difficile.** Elles règlent les aides, pas le dessin. Doux, Normal et Détaillé règlent le nombre de zones à l'import : les noms sont différents exprès. Moyen est le mode par défaut. Un seul réglage pour tous les coloriages, modifiable en pleine partie : personne ne reste coincé en Difficile.

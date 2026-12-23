@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { entree } from '../bibliotheque/catalogue';
 import type { Coloriage } from '../conversion/types';
+import { choisirDifficulte, MODES, useDifficulte, type Difficulte } from '../difficulte';
 import { enregistrerFichier, nomDeFichier } from '../enregistrer';
 import { Partie } from '../jeu/partie';
 import { css, enBlob, lireCouleurs, luminance, nuancer, Peinture, type RVB } from '../jeu/peinture';
 import { Toile } from '../jeu/toile';
 import { changerPiece, usePiece } from '../piece';
-import { changerReperes, useReperes } from '../reperes';
 import { aller, retour } from '../route';
 import { charger, enregistrerAvancee, modifierFiche, sauveur, type Fiche } from '../stockage';
-import { Icone, useUrl } from './communs';
+import { Choix, Feuille, Icone, IconeNiveau, useUrl } from './communs';
 
 export const COTE_VIGNETTE = 480;
 
@@ -38,7 +38,8 @@ export function Colorier({ id }: { id: string }) {
 }
 
 function Jeu({ fiche, original, partie, peinture }: Ouvert) {
-  const piece = usePiece(), reperes = useReperes();
+  const piece = usePiece(), mode = MODES[useDifficulte()];
+  const [reglage, setReglage] = useState(false);
   const el = useRef<HTMLCanvasElement>(null);
   const toile = useRef<Toile | null>(null);
   const [fin, setFin] = useState(partie.finie);
@@ -55,7 +56,7 @@ function Jeu({ fiche, original, partie, peinture }: Ouvert) {
     toile.current = t;
     return () => { t.detruire(); toile.current = null; };
   }, [partie, peinture, sauver]);
-  useEffect(() => { toile.current?.changerReperes(reperes); }, [reperes, partie, peinture, sauver]);
+  useEffect(() => { toile.current?.changerReperes(mode.reperes); }, [mode, partie, peinture, sauver]);
   useEffect(() => { toile.current?.changerCouleurs(lireCouleurs()); }, [piece]);
 
   // La vignette de l'accueil est refaite en partant, ou quand le téléphone passe à autre chose.
@@ -78,7 +79,7 @@ function Jeu({ fiche, original, partie, peinture }: Ouvert) {
       <header className="barre">
         <button className="rond" aria-label="Mes coloriages" onClick={retour}><Icone nom="retour" /></button>
         <h1>{fiche.titre}</h1>
-        {!fin && <button className="rond" onClick={changerReperes} aria-pressed={reperes} aria-label="Montrer où va la couleur"><Icone nom={reperes ? 'oeil' : 'oeilBarre'} /></button>}
+        {!fin && <button className="rond" onClick={() => setReglage(true)} aria-label={`Difficulté : ${mode.nom}`}><IconeNiveau niveau={mode.niveau} /></button>}
         <button className="rond" onClick={changerPiece} aria-label={piece === 'nuit' ? 'Passer en mode jour' : 'Passer en mode nuit'}><Icone nom={piece === 'nuit' ? 'soleil' : 'lune'} /></button>
       </header>
       <div className="plateau">
@@ -91,12 +92,25 @@ function Jeu({ fiche, original, partie, peinture }: Ouvert) {
           <div className="ligne" style={partie.finie ? { visibility: 'hidden' } : undefined}>
             <div className="enmain"><p className="grand">{nomCouleur(partie.coloriage, active)}</p><p className="doux" aria-live="polite">encore {reste} zone{reste > 1 ? 's' : ''}</p></div>
             <button className="rond" aria-label="Voir tout le dessin" onClick={() => toile.current?.toutVoir()}><Icone nom="entier" /></button>
-            <button className="bouton plein" onClick={() => toile.current?.donnerIndice()}>Un indice</button>
+            {mode.indices && <button className="bouton plein" onClick={() => toile.current?.donnerIndice()}>Un indice</button>}
           </div>
           <Palette partie={partie} />
         </footer>
       )}
+      {reglage && <Reglage fermer={() => setReglage(false)} />}
     </main>
+  );
+}
+
+function Reglage({ fermer }: { fermer: () => void }) {
+  const difficulte = useDifficulte();
+  return (
+    <Feuille titre="Difficulté" fermer={fermer}>
+      <Choix<Difficulte> nom="Difficulté" valeur={difficulte} choisir={choisirDifficulte}
+        options={(Object.keys(MODES) as Difficulte[]).map((d) => [d, MODES[d].nom])} />
+      <p className="doux explication" aria-live="polite">{MODES[difficulte].texte}</p>
+      <button className="bouton plein" onClick={fermer}>Continuer</button>
+    </Feuille>
   );
 }
 
