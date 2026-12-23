@@ -74,7 +74,7 @@ it('exporte puis restaure à l’identique, sans jamais faire reculer un coloria
   const apres = (await charger(id))!;
   expect(apres.dessin.coloriage).toEqual(avant!.dessin.coloriage);
   expect(apres.avancee).toEqual(avant!.avancee);
-  expect(await apres.dessin.original.text()).toBe('x');
+  expect(await apres.dessin.original!.text()).toBe('x');
 });
 
 it('refuse un fichier étranger ou abîmé sans rien changer', async () => {

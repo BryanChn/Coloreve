@@ -5,13 +5,20 @@
 - **Étape 1, preuve de conversion** : faite. Sujet reconnaissable sur les 12 cas, regardés un par un.
 - **Étape 2, direction artistique** : voir [DA.md](DA.md).
 - **Étape 3, jeu jouable** : faite, voir la [spécification](specs/etape-3-jeu-jouable.md). Importer, recadrer, colorier, sauvegarder, ranger, terminer, comparer, garder l'image.
-- **Étape 4, bibliothèque et finitions** : commencée. Installation, hors ligne et sauvegarde de secours faites. Bibliothèque à faire.
+- **Étape 4, bibliothèque et finitions** : faite sur `develop`. Installation, hors ligne, sauvegarde de secours, et [bibliothèque](specs/etape-4-bibliotheque.md) de 15 dessins en 3 thèmes.
 
 ## Essayer le jeu
 
 `npm install`, puis `npm run dev`. Pour rejouer une partie entière au format téléphone, avec captures : `npm run build`, puis `npm run partie -- tests/images/animal.jpg captures normal` (variable `CHROMIUM` = chemin du navigateur).
 
 Où trouver quoi : `src/jeu/partie.ts` (règles), `src/jeu/toile.ts` (gestes et animations), `src/jeu/peinture.ts` (aspect d'une zone), `src/stockage.ts` (sauvegarde), `src/ecrans/` (écrans).
+
+## Travailler sur la bibliothèque
+
+- Un dessin = un fichier dans `src/bibliotheque/dessins/`, une ligne dans `src/bibliotheque/catalogue.ts`, une vignette dans `public/bibliotheque/`.
+- Outils de dessin : `crayon.ts` (formes, ombres, encre) et `motifs.ts` (nuages, fleurs, champignons…).
+- Regarder un dessin : `npm run bibliotheque -- /tmp/dessins meduse`. Refaire les vignettes : `npm run bibliotheque`. Le test vérifie le nombre de zones annoncé, les couleurs et la taille des zones.
+- Jouer un dessin en entier : `npm run build`, puis `npm run partie-bibliotheque -- captures animaux-fenetre`.
 
 ## Essayer la conversion
 
@@ -28,6 +35,9 @@ Coloriage, Chromium de bureau au format Pixel 7 : 60 images par seconde pendant 
 Fluidité, vibrations, collage d'une image depuis le clavier Android, vitesse de conversion, lisibilité des chiffres le soir.
 
 ## Limites connues
+
+- Bibliothèque : 30 à 98 zones par dessin ont un rayon de moins de 7 px dans le dessin (étoiles, feuilles) ; il faut zoomer pour les toucher.
+- Un dessin de la bibliothèque déjà commencé garde ses zones d'origine, même si le dessin est retouché ensuite.
 
 - Visage de moins de 100 px environ (personnes en pied) : silhouette reconnaissable, traits du visage non. L'écran d'import propose alors de recadrer.
 - Niveau Doux sur un visage : trop simplifié. L'écran d'import conseille Normal.
@@ -47,5 +57,5 @@ Fluidité, vibrations, collage d'une image depuis le clavier Android, vitesse de
 ## Ensuite
 
 1. Corriger ce que Bryan remarque sur son téléphone.
-2. Bibliothèque : aventure et fantasy, mythologie grecque, animaux.
-3. Test par sa copine.
+2. Test par sa copine.
+3. Thèmes suivants : musique, Noël, Halloween.

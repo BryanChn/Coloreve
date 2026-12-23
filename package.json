@@ -11,7 +11,9 @@
     "types": "tsc --noEmit",
     "preuve": "node scripts/preuve.mjs",
     "partie": "node scripts/partie.mjs",
-    "hors-ligne": "node scripts/hors-ligne.mjs"
+    "hors-ligne": "node scripts/hors-ligne.mjs",
+    "bibliotheque": "node scripts/bibliotheque.mjs",
+    "partie-bibliotheque": "node scripts/partie-bibliotheque.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

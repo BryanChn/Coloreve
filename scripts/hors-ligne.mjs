@@ -107,6 +107,15 @@ await page.locator('.carte').waitFor();
 verifier((await page.evaluate(() => caches.keys())).length === 1, 'nouvelle version prise, ancienne effacée, coloriage toujours là');
 
 verifier(!dehors.length, 'aucune requête vers un autre site ' + dehors.join(' '));
+// La bibliothèque aussi doit marcher sans internet.
+await contexte.setOffline(true);
+await page.getByRole('radio', { name: 'Bibliothèque' }).tap();
+await page.locator('.theme .ouvrir').first().waitFor();
+verifier(await page.evaluate(async () => { const l = [...document.querySelectorAll('.theme img')]; for (const i of l) { i.loading = 'eager'; await i.decode(); } return l.length === 15 && l.every((i) => i.naturalWidth > 0); }), 'les 15 vignettes présentes hors ligne');
+await page.locator('.theme .ouvrir').nth(3).tap();
+await page.locator('.toile').waitFor();
+verifier(true, 'un dessin de la bibliothèque s’ouvre sans internet');
+
 console.log(erreurs.length ? 'ERREURS :\n' + erreurs.join('\n') : 'aucune erreur');
 await nav.close();
 serveur.close();

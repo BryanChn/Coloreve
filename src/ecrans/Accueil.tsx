@@ -1,14 +1,22 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { changerPiece, usePiece } from '../piece';
 import { aller } from '../route';
 import { lireCouleurs, Peinture, enBlob } from '../jeu/peinture';
 import { installer, remettreAPlusTard, useInstallation } from '../pwa/installer';
 import { charger, lister, modifierFiche, recommencer, suivreFiches, supprimer, type Fiche } from '../stockage';
-import { Feuille, Icone, useUrl } from './communs';
+import { Bibliotheque } from './Bibliotheque';
+import { Choix, Feuille, Icone, useUrl } from './communs';
 import { COTE_VIGNETTE } from './Colorier';
 import { Secours } from './Secours';
 
 const imageDe = (d: DataTransfer | null) => [...(d?.files ?? [])].find((f) => f.type.startsWith('image/'));
+
+type Onglet = 'miens' | 'bibliotheque';
+/** Gardé d'un écran à l'autre : en quittant un dessin, on retrouve la liste d'où l'on venait. */
+let dernierOnglet: Onglet | null = null;
+const hauteurs: Record<Onglet, number> = { miens: 0, bibliotheque: 0 };
+/** Un dessin de la bibliothèque seulement ouvert ne compte pas encore comme un coloriage à elle. */
+const estAElle = (f: Fiche) => !f.modele || f.faites > 0;
 
 export function Accueil({ importer }: { importer: (f: Blob) => void }) {
   const piece = usePiece();
@@ -19,8 +27,18 @@ export function Accueil({ importer }: { importer: (f: Blob) => void }) {
   const [secours, setSecours] = useState(false);
   const installation = useInstallation();
   const [rayon, setRayon] = useState<string | null>(null);
+  const [onglet, setOnglet] = useState(dernierOnglet);
 
-  const relire = useCallback(() => lister().then((l) => { setFiches(l); setPanne(false); }, () => { setFiches([]); setPanne(true); }), []);
+  const avait = useRef<boolean | null>(null);
+  const relire = useCallback(() => lister().then((l) => {
+    setFiches(l);
+    setPanne(false);
+    // La première fois, il n'y a rien à reprendre : autant montrer les dessins tout de suite.
+    // Si des coloriages arrivent ensuite d'une sauvegarde, on les montre.
+    const aElle = l.some(estAElle), arrivent = avait.current === false && aElle;
+    avait.current = aElle;
+    setOnglet((o) => (arrivent ? 'miens' : o ?? (aElle ? 'miens' : 'bibliotheque')));
+  }, () => { setFiches([]); setPanne(true); }), []);
   useEffect(() => { void relire(); return suivreFiches(() => { void relire(); }); }, [relire]);
 
   // Sur ordinateur, Ctrl+V marche n'importe où sur l'accueil.
@@ -40,9 +58,14 @@ export function Accueil({ importer }: { importer: (f: Blob) => void }) {
     setColler(true);
   };
 
-  const collections = [...new Set((fiches ?? []).map((f) => f.collection).filter((c): c is string => !!c))].sort((a, b) => a.localeCompare(b, 'fr'));
+  const miennes = (fiches ?? []).filter(estAElle);
+  const vu = onglet ?? 'miens';
+  const liste = useRef<HTMLDivElement>(null), pret = !!fiches;
+  useLayoutEffect(() => { if (pret && liste.current) liste.current.scrollTop = hauteurs[vu]; }, [pret, vu]);
+  const changerOnglet = (o: Onglet) => { dernierOnglet = o; setOnglet(o); };
+  const collections = [...new Set(miennes.map((f) => f.collection).filter((c): c is string => !!c))].sort((a, b) => a.localeCompare(b, 'fr'));
   const choisie = rayon && collections.includes(rayon) ? rayon : null;
-  const vues = (fiches ?? []).filter((f) => !choisie || f.collection === choisie);
+  const vues = miennes.filter((f) => !choisie || f.collection === choisie);
   const enCours = vues.filter((f) => f.faites < f.zones), terminees = vues.filter((f) => f.faites >= f.zones);
 
   return (
@@ -55,7 +78,9 @@ export function Accueil({ importer }: { importer: (f: Blob) => void }) {
         </button>
       </header>
 
-      <div className="defile">
+      {fiches && <div className="onglets"><Choix nom="Afficher" valeur={vu} options={[['miens', 'Mes coloriages'], ['bibliotheque', 'Bibliothèque']]} choisir={changerOnglet} /></div>}
+
+      <div className="defile" key={vu} ref={liste} onScroll={(e) => { hauteurs[vu] = e.currentTarget.scrollTop; }}>
         {panne && <p className="mot" role="alert">Le navigateur refuse l'accès à tes coloriages enregistrés. S'il est en navigation privée, ouvre le jeu dans une fenêtre normale.</p>}
         {installation && (
           <section className="mot installer">
@@ -66,7 +91,8 @@ export function Accueil({ importer }: { importer: (f: Blob) => void }) {
             </div>
           </section>
         )}
-        {fiches && !fiches.length && !panne && (
+        {fiches && vu === 'bibliotheque' && <Bibliotheque fiches={fiches} />}
+        {fiches && vu === 'miens' && !miennes.length && !panne && (
           <section className="vide">
             <svg className="goutte" viewBox="0 0 120 120" aria-hidden="true">
               <path d="M60 14C84 13 105 34 105 60S86 106 60 106 14 86 14 60 35 15 60 14Z" fill="#f3bd7c" />
@@ -74,17 +100,17 @@ export function Accueil({ importer }: { importer: (f: Blob) => void }) {
               <circle cx="76" cy="54" r="7" fill="#fff4e2" />
             </svg>
             <p className="grand">Un moment à soi, sous la lampe.</p>
-            <p className="doux">Rien en cours. Choisis une image que tu aimes.</p>
+            <p className="doux">Rien en cours. Choisis une image que tu aimes, ou un dessin de la bibliothèque.</p>
           </section>
         )}
-        {collections.length > 0 && (
+        {vu === 'miens' && collections.length > 0 && (
           <nav className="rayons" aria-label="Collections">
             <button aria-pressed={!choisie} onClick={() => setRayon(null)}>Tout</button>
             {collections.map((c) => <button key={c} aria-pressed={c === choisie} onClick={() => setRayon(c)}>{c}</button>)}
           </nav>
         )}
-        {enCours.length > 0 && <Rangee titre="En cours" fiches={enCours} ouvrirMenu={setMenu} />}
-        {terminees.length > 0 && <Rangee titre="Terminés" fiches={terminees} ouvrirMenu={setMenu} />}
+        {vu === 'miens' && enCours.length > 0 && <Rangee titre="En cours" fiches={enCours} ouvrirMenu={setMenu} />}
+        {vu === 'miens' && terminees.length > 0 && <Rangee titre="Terminés" fiches={terminees} ouvrirMenu={setMenu} />}
       </div>
 
       <footer className="pied">
