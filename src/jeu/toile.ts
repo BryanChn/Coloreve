@@ -51,6 +51,7 @@ export class Toile {
   private minuterieMonde = 0;
   private image = 0;
   private activeVue: number;
+  private reperes = false;
   private observateur: ResizeObserver;
   private calme = matchMedia('(prefers-reduced-motion: reduce)');
   private ecoutes = new AbortController();
@@ -90,6 +91,11 @@ export class Toile {
   }
 
   changerCouleurs(t: Couleurs) { this.couleurs = t; this.perimer(); }
+
+  /** Allume ou éteint les zones de la couleur en main. */
+  changerReperes(oui: boolean) { if (oui !== this.reperes) { this.reperes = oui; this.perimer(); } }
+  /** Couleur dont les zones sont allumées, -1 si les repères sont éteints. */
+  private get allumee() { return this.reperes ? this.partie.active : -1; }
 
   // --- Vue ---
 
@@ -257,7 +263,7 @@ export class Toile {
   // --- Dessin ---
 
   private partieChange = () => {
-    if (this.partie.active !== this.activeVue) { this.activeVue = this.partie.active; this.indice = null; this.perimer(); }
+    if (this.partie.active !== this.activeVue) { this.activeVue = this.partie.active; this.indice = null; if (this.reperes) this.perimer(); }
     this.demander();
   };
   private perimer() { this.net.frais = this.monde.frais = false; this.demander(); }
@@ -273,7 +279,7 @@ export class Toile {
       g.clearRect(0, 0, toile.width, toile.height);
       g.setTransform(e * k, 0, 0, e * k, x * k, y * k);
     }
-    this.peinture.scene(n.fond.g, this.couleurs, e, this.pleine, this.partie.active,
+    this.peinture.scene(n.fond.g, this.couleurs, e, this.pleine, this.allumee,
       { x0: -x / e, y0: -y / e, x1: (this.ecran.largeur - x) / e, y1: (this.ecran.hauteur - y) / e });
     this.peinture.encre(n.encre.g, this.couleurs);
     n.vue = { e, x, y };
@@ -288,7 +294,7 @@ export class Toile {
       g.clearRect(0, 0, w, h);
       g.setTransform(w / this.c.largeur, 0, 0, h / this.c.hauteur, 0, 0);
     }
-    this.peinture.scene(m.fond.g, this.couleurs, FINESSE, this.pleine, this.partie.active);
+    this.peinture.scene(m.fond.g, this.couleurs, FINESSE, this.pleine, this.allumee);
     this.peinture.encre(m.encre.g, this.couleurs);
     m.frais = true;
   }
@@ -301,7 +307,7 @@ export class Toile {
       g.lineJoin = 'round';
       this.peinture.couleur(g, zone, e);
       const vides = this.peinture.voisines[zone].filter((v) => !this.pleine(v));
-      for (const active of [false, true]) for (const v of vides) if (this.partie.estCible(v) === active) this.peinture.vide(g, v, active, this.couleurs, e);
+      for (const active of [false, true]) for (const v of vides) if ((this.c.zones[v].couleur === this.allumee) === active) this.peinture.vide(g, v, active, this.couleurs, e);
     }
   }
 
@@ -419,7 +425,7 @@ export class Toile {
 
   private ecrireChiffres(t: number) {
     if (this.partie.finie) return;
-    const { g } = this, { e, x, y } = this.vue, active = this.partie.active;
+    const { g } = this, { e, x, y } = this.vue, active = this.allumee;
     g.textAlign = 'center'; g.textBaseline = 'middle';
     if (this.refus && t - this.refus.debut > DUREE.refus) this.refus = null;
     let police = '';

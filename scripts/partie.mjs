@@ -68,6 +68,32 @@ const ecran = (z, cadrage) => {
 const faites = async () => (await lireBase()).avancee?.ordre.length ?? 0;
 const dedans = ([x, y]) => x > boite.x + 2 && y > boite.y + 2 && x < boite.x + boite.width - 2 && y < boite.y + boite.height - 2;
 
+// Repères : éteints au départ, allumés à la demande, choix retenu.
+const oeil = page.getByRole('button', { name: 'Montrer où va la couleur' });
+const ambre = () => page.locator('.toile').evaluate((el) => {
+  const d = el.getContext('2d').getImageData(0, 0, el.width, el.height).data;
+  let n = 0;
+  for (let i = 0; i < d.length; i += 4) if (d[i] === 248 && d[i + 1] === 205 && d[i + 2] === 138) n++;
+  return n;
+});
+verifier((await ambre()) === 0, "aucune zone allumée à l'ouverture");
+await page.locator('.pastille').nth(1).tap();
+await attendre(400);
+verifier((await ambre()) === 0, 'aucune zone allumée après le choix d’une couleur');
+await photo('06b-couleur-choisie');
+await oeil.tap();
+await attendre(400);
+await photo('06c-reperes');
+verifier((await ambre()) > 0, 'les repères allument les zones');
+await page.reload();
+await page.locator('.toile').waitFor();
+await attendre(700);
+verifier((await ambre()) > 0, 'le choix des repères est retenu');
+await oeil.tap();
+await page.locator('.pastille').first().tap();
+await attendre(400);
+verifier((await ambre()) === 0, 'les repères s’éteignent');
+
 // Mauvaise couleur : rien ne se remplit.
 const autre = base.zones.filter((z) => z.couleur !== 0).sort((a, b) => b.rayon - a.rayon)[0];
 await page.touchscreen.tap(...ecran(autre));

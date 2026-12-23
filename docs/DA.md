@@ -39,6 +39,8 @@ Choisie par Bryan le 22 décembre 2026, parmi trois propositions (Veillée, Tess
 
 Contrastes mesurés : tous les textes sont au-dessus de 4,5:1. Le plus juste est le texte secondaire de jour, à 4,9:1.
 
+**Repères éteints par défaut** : les teintes « couleur active » ci-dessus ne servent que si le joueur allume les repères avec l'œil. Sinon, toutes les zones vides se ressemblent.
+
 **Point faible connu** : l'ambre d'une zone active et le papier ont presque la même luminosité (1,1:1 la nuit). La teinte seule ne suffit pas à les distinguer pour tout le monde. Dans le jeu, une zone active porte donc aussi un contour `#9a5a1e` de 1,5 px et un chiffre plus grand et plus gras. Ce contour n'est pas dans la maquette : il est à ajouter et à regarder à l'écran.
 
 Les couleurs du coloriage viennent de l'image. L'interface ne les modifie jamais, sauf le léger effet de pigment décrit plus bas.

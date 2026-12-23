@@ -6,6 +6,7 @@ import { Partie } from '../jeu/partie';
 import { css, enBlob, lireCouleurs, luminance, nuancer, Peinture, type RVB } from '../jeu/peinture';
 import { Toile } from '../jeu/toile';
 import { changerPiece, usePiece } from '../piece';
+import { changerReperes, useReperes } from '../reperes';
 import { aller, retour } from '../route';
 import { charger, enregistrerAvancee, modifierFiche, sauveur, type Fiche } from '../stockage';
 import { Icone, useUrl } from './communs';
@@ -37,7 +38,7 @@ export function Colorier({ id }: { id: string }) {
 }
 
 function Jeu({ fiche, original, partie, peinture }: Ouvert) {
-  const piece = usePiece();
+  const piece = usePiece(), reperes = useReperes();
   const el = useRef<HTMLCanvasElement>(null);
   const toile = useRef<Toile | null>(null);
   const [fin, setFin] = useState(partie.finie);
@@ -54,6 +55,7 @@ function Jeu({ fiche, original, partie, peinture }: Ouvert) {
     toile.current = t;
     return () => { t.detruire(); toile.current = null; };
   }, [partie, peinture, sauver]);
+  useEffect(() => { toile.current?.changerReperes(reperes); }, [reperes, partie, peinture, sauver]);
   useEffect(() => { toile.current?.changerCouleurs(lireCouleurs()); }, [piece]);
 
   // La vignette de l'accueil est refaite en partant, ou quand le téléphone passe à autre chose.
@@ -76,6 +78,7 @@ function Jeu({ fiche, original, partie, peinture }: Ouvert) {
       <header className="barre">
         <button className="rond" aria-label="Mes coloriages" onClick={retour}><Icone nom="retour" /></button>
         <h1>{fiche.titre}</h1>
+        {!fin && <button className="rond" onClick={changerReperes} aria-pressed={reperes} aria-label="Montrer où va la couleur"><Icone nom={reperes ? 'oeil' : 'oeilBarre'} /></button>}
         <button className="rond" onClick={changerPiece} aria-label={piece === 'nuit' ? 'Passer en mode jour' : 'Passer en mode nuit'}><Icone nom={piece === 'nuit' ? 'soleil' : 'lune'} /></button>
       </header>
       <div className="plateau">
