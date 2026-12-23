@@ -42,7 +42,7 @@ Fluidité, vibrations, collage d'une image depuis le clavier Android, vitesse de
 
 ## Mise en ligne
 
-Vercel, branche `main`. Chaque fusion dans `main` met le jeu à jour ; les téléphones prennent la nouvelle version au lancement qui suit son téléchargement. En-têtes de sécurité et adresse cachée des moteurs de recherche : `vercel.json`. Pour tester : `npm run build`, puis `npm run hors-ligne -- tests/images/animal.jpg captures`.
+**https://coloreve.vercel.app**, en ligne depuis le 23 décembre 2026. Vercel, branche `main`. Chaque fusion dans `main` met le jeu à jour ; les téléphones prennent la nouvelle version au lancement qui suit son téléchargement. En-têtes de sécurité et adresse cachée des moteurs de recherche : `vercel.json`. Pour tester : `npm run build`, puis `npm run hors-ligne -- tests/images/animal.jpg captures`.
 
 ## Ensuite
 
