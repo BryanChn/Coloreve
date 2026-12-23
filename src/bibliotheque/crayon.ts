@@ -206,6 +206,15 @@ export class Crayon {
     });
   }
 
+  /** Transforme tout le dessin en carrés : chacun prend la couleur de son centre, et ceux qui se touchent ne font qu'une zone. */
+  pixeliser(cote: number) {
+    const rang = new Map<string, number>(), avant = this.carte.slice(), noms = [...this.couleur];
+    this.couleur.length = 0;
+    for (const n of noms) if (!rang.has(n)) { rang.set(n, this.couleur.length); this.couleur.push(n); }
+    const milieu = (v: number, max: number) => Math.min(max - 1, Math.floor(v / cote) * cote + (cote >> 1));
+    for (let y = 0; y < HAUTEUR; y++) for (let x = 0; x < LARGEUR; x++) this.carte[y * LARGEUR + x] = rang.get(noms[avant[milieu(y, HAUTEUR) * LARGEUR + milieu(x, LARGEUR)]])!;
+  }
+
   private nouvelle(couleur: string) { this.couleur.push(couleur); return this.couleur.length - 1; }
   private placer(f: Forme): Forme {
     const [a, b, c, d, e, g] = this.m, r = new Array<number>(f.length);

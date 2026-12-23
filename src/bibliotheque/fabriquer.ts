@@ -11,6 +11,7 @@ export const RAYON_MIN = 5.5;
 export function fabriquer(m: Modele): Coloriage {
   const d = new Crayon(m.fond), w = LARGEUR, h = HAUTEUR;
   m.dessiner(d);
+  if (m.carre) d.pixeliser(m.carre);
   const noms = Object.keys(m.couleurs);
   const rang = d.couleur.map((nom) => {
     const k = noms.indexOf(nom);
@@ -20,14 +21,14 @@ export function fabriquer(m: Modele): Coloriage {
   const { carte, couleur, aire } = ramasser(d.carte, rang, w, h);
   // Une couleur entièrement recouverte n'a pas sa place dans la palette.
   const utiles = noms.map((_, k) => k).filter((k) => couleur.includes(k));
-  const { boucles, frontieres } = tracerContours(carte, couleur.length, w, h, true);
+  const { boucles, frontieres } = tracerContours(carte, couleur.length, w, h, !m.carre);
   const pos = centres(carte, couleur.length, w, h);
   // Un chiffre ne se pose pas sous un trait d'encre, sauf s'il n'y a pas d'autre place.
   const libre = carte.slice();
   for (const t of d.traits) balayer(t, (i, j) => libre.fill(couleur.length, i, j));
   centres(libre, couleur.length + 1, w, h).forEach((c, i) => { if (i < pos.length && c.rayon >= RAYON_MIN) pos[i] = c; });
   return {
-    largeur: w, hauteur: h, reglage: 'dessin', pixelArt: false, visages: 0, plusGrandVisage: 0,
+    largeur: w, hauteur: h, reglage: 'dessin', pixelArt: !!m.carre, visages: 0, plusGrandVisage: 0,
     palette: utiles.map((k) => rvb(m.couleurs[noms[k]])),
     noms: utiles.map((k) => noms[k]),
     zones: couleur.map((c, i) => ({ couleur: utiles.indexOf(c), aire: aire[i], x: pos[i].x, y: pos[i].y, rayon: pos[i].rayon, boucles: boucles[i] })),

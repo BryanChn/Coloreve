@@ -113,7 +113,7 @@ verifier(!dehors.length, 'aucune requête vers un autre site ' + dehors.join(' '
 await contexte.setOffline(true);
 await page.getByRole('radio', { name: 'Bibliothèque' }).tap();
 await page.locator('.theme .ouvrir').first().waitFor();
-verifier(await page.evaluate(async () => { const l = [...document.querySelectorAll('.theme img')]; for (const i of l) { i.loading = 'eager'; await i.decode(); } return l.length === 20 && l.every((i) => i.naturalWidth > 0); }), 'les 20 vignettes présentes hors ligne');
+verifier(await page.evaluate(async () => { const l = [...document.querySelectorAll('.theme img')]; for (const i of l) { i.loading = 'eager'; await i.decode(); } return l.length === 30 && l.every((i) => i.naturalWidth > 0); }), 'les 30 vignettes présentes hors ligne');
 await page.locator('.theme .ouvrir').nth(3).tap();
 await page.locator('.toile').waitFor();
 verifier(true, 'un dessin de la bibliothèque s’ouvre sans internet');
