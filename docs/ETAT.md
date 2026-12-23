@@ -1,0 +1,51 @@
+# État du projet
+
+## Où on en est
+
+- **Étape 1, preuve de conversion** : faite. Sujet reconnaissable sur les 12 cas, regardés un par un.
+- **Étape 2, direction artistique** : voir [DA.md](DA.md).
+- **Étape 3, jeu jouable** : faite, voir la [spécification](specs/etape-3-jeu-jouable.md). Importer, recadrer, colorier, sauvegarder, ranger, terminer, comparer, garder l'image.
+- **Étape 4, bibliothèque et finitions** : commencée. Installation, hors ligne et sauvegarde de secours faites. Bibliothèque à faire.
+
+## Essayer le jeu
+
+`npm install`, puis `npm run dev`. Pour rejouer une partie entière au format téléphone, avec captures : `npm run build`, puis `npm run partie -- tests/images/animal.jpg captures normal` (variable `CHROMIUM` = chemin du navigateur).
+
+Où trouver quoi : `src/jeu/partie.ts` (règles), `src/jeu/toile.ts` (gestes et animations), `src/jeu/peinture.ts` (aspect d'une zone), `src/stockage.ts` (sauvegarde), `src/ecrans/` (écrans).
+
+## Essayer la conversion
+
+`npm install`, puis `npm run dev` et ouvrir `/preuve/`. Pour convertir un dossier entier dans Chromium : `npm run preuve -- tests/images resultats doux,normal,detaille` (variable `CHROMIUM` = chemin du navigateur). Tests : `npm test`.
+
+## Mesures (Chromium de bureau, niveau Normal)
+
+0,8 à 3,9 secondes par image, écran jamais bloqué plus de 12 ms. **Pas encore mesuré sur un vrai téléphone.**
+
+Coloriage, Chromium de bureau au format Pixel 7 : 60 images par seconde pendant un zoom à deux doigts. Avec un processeur ralenti 4 fois et sans carte graphique, on tombe à 10 : à surveiller sur un vrai téléphone.
+
+## Pas encore vérifié sur un vrai téléphone
+
+Fluidité, vibrations, collage d'une image depuis le clavier Android, vitesse de conversion, lisibilité des chiffres le soir.
+
+## Limites connues
+
+- Visage de moins de 100 px environ (personnes en pied) : silhouette reconnaissable, traits du visage non. L'écran d'import propose alors de recadrer.
+- Niveau Doux sur un visage : trop simplifié. L'écran d'import conseille Normal.
+- Les images simples donnent moins de zones que la cible (de 130 à 330 en Normal).
+- Blanc sur blanc : un bord invisible sur la photo l'est aussi dans le coloriage.
+- Texture répétée d'une capture de jeu : beaucoup de petites zones semblables.
+- Certains dessins très ombrés sont pris pour des photos ; le réglage manuel corrige.
+
+- Image en largeur sur un téléphone tenu droit : le dessin entier est petit, il faut zoomer.
+- Les coloriages vivent dans le navigateur, liés à l'adresse du jeu. Pour changer d'adresse ou de téléphone : bouton de sauvegarde de l'accueil, puis « Ouvrir une sauvegarde » de l'autre côté.
+- Sur iPhone, l'appli installée et Safari n'ont pas les mêmes données : installer avant de commencer un coloriage.
+
+## Mise en ligne
+
+Vercel, branche `main`. Chaque fusion dans `main` met le jeu à jour ; les téléphones prennent la nouvelle version au lancement qui suit son téléchargement. En-têtes de sécurité et adresse cachée des moteurs de recherche : `vercel.json`. Pour tester : `npm run build`, puis `npm run hors-ligne -- tests/images/animal.jpg captures`.
+
+## Ensuite
+
+1. Corriger ce que Bryan remarque sur son téléphone.
+2. Bibliothèque : aventure et fantasy, mythologie grecque, animaux.
+3. Test par sa copine.

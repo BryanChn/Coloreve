@@ -1,0 +1,454 @@
+/**
+ * La feuille à colorier : dessin, gestes, animations.
+ *
+ * Deux images sont gardées en mémoire : `net`, l'écran tel qu'il est au repos, et `monde`, le dessin
+ * entier un peu moins fin. Pendant un geste on ne fait que déplacer ces images ; on redessine net à l'arrêt.
+ */
+import type { Coloriage } from '../conversion/types';
+import type { Partie } from './partie';
+import { css, nuancer, POLICE, type Couleurs, type Peinture, type RVB } from './peinture';
+import { zoneSous, zoneVisee } from './toucher';
+import { borner, centrerSur, echelleEntiere, echelleMax, versCadrage, zoomer, type Cadre, type Vue } from './vue';
+
+const DUREE = { tache: 720, refus: 420, couleur: 900, indice: 2200, fin: 1500, glisse: 480 };
+const APPUI_LONG = 420;
+/** Au-delà de ce déplacement (px), un appui devient un glissement. */
+const TREMBLEMENT = 9;
+/** Finesse de l'image `monde`, par rapport au dessin. */
+const FINESSE = 1.75;
+
+interface Tache { zone: number; x: number; y: number; portee: number; phase: number; debut: number }
+interface Couche { toile: HTMLCanvasElement; g: CanvasRenderingContext2D }
+const couche = (): Couche => { const toile = document.createElement('canvas'); return { toile, g: toile.getContext('2d')! }; };
+
+const vibrer = (motif: number | number[]) => { try { navigator.vibrate?.(motif); } catch { /* le téléphone ne sait pas */ } };
+const ralentir = (t: number) => 1 - (1 - t) ** 3;
+
+export class Toile {
+  private readonly c: Coloriage;
+  private readonly g: CanvasRenderingContext2D;
+  private ecran: Cadre = { largeur: 1, hauteur: 1 };
+  private dpr = 1;
+  private vue: Vue = { e: 1, x: 0, y: 0 };
+  private max = 1;
+  private prete = false;
+
+  private net = { fond: couche(), encre: couche(), vue: { e: 0, x: 0, y: 0 } as Vue, frais: false };
+  private monde = { fond: couche(), encre: couche(), frais: false };
+
+  private taches: Tache[] = [];
+  private refus: { zone: number; debut: number } | null = null;
+  private lueur: { couleur: number; debut: number } | null = null;
+  private indice: { zone: number; debut: number } | null = null;
+  private dernierIndice = -1;
+  private fin: number | null = null;
+  private glisse: { de: Vue; vers: Vue; debut: number } | null = null;
+
+  private doigts = new Map<number, { x: number; y: number }>();
+  private appui: { x: number; y: number } | null = null;
+  private minuterieLongue = 0;
+  private minuterieNet = 0;
+  private minuterieMonde = 0;
+  private image = 0;
+  private activeVue: number;
+  private observateur: ResizeObserver;
+  private calme = matchMedia('(prefers-reduced-motion: reduce)');
+  private ecoutes = new AbortController();
+
+  constructor(
+    private readonly el: HTMLCanvasElement,
+    private readonly partie: Partie,
+    private readonly peinture: Peinture,
+    private couleurs: Couleurs,
+    private readonly evenements: { finie: () => void; cadrageChange: () => void },
+  ) {
+    this.c = partie.coloriage;
+    this.g = el.getContext('2d')!;
+    this.activeVue = partie.active;
+    const o = { signal: this.ecoutes.signal };
+    el.addEventListener('pointerdown', this.poser, o);
+    el.addEventListener('pointermove', this.bouger, o);
+    el.addEventListener('pointerup', this.lever, o);
+    el.addEventListener('pointercancel', this.annuler, o);
+    el.addEventListener('contextmenu', (e) => e.preventDefault(), o);
+    el.addEventListener('wheel', this.molette, { ...o, passive: false });
+    this.observateur = new ResizeObserver(() => this.mesurer());
+    this.observateur.observe(el);
+    const desabonner = partie.abonner(this.partieChange);
+    this.ecoutes.signal.addEventListener('abort', desabonner);
+    // Les chiffres attendent la bonne police.
+    void document.fonts?.load(`700 16px ${POLICE}`, '0123456789').then(() => this.demander()).catch(() => {});
+  }
+
+  detruire() {
+    this.ecoutes.abort();
+    this.observateur.disconnect();
+    cancelAnimationFrame(this.image);
+    clearTimeout(this.minuterieLongue); clearTimeout(this.minuterieNet); clearTimeout(this.minuterieMonde);
+    // Certains téléphones gardent longtemps la mémoire d'un canvas abandonné.
+    for (const k of [this.net.fond, this.net.encre, this.monde.fond, this.monde.encre]) k.toile.width = k.toile.height = 0;
+  }
+
+  changerCouleurs(t: Couleurs) { this.couleurs = t; this.perimer(); }
+
+  // --- Vue ---
+
+  private mesurer() {
+    const r = this.el.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const cadrage = this.prete ? this.cadrage() : this.partie.cadrage;
+    this.ecran = { largeur: r.width, hauteur: r.height };
+    this.dpr = Math.min(3, Math.max(1, devicePixelRatio || 1));
+    this.el.width = Math.round(r.width * this.dpr);
+    this.el.height = Math.round(r.height * this.dpr);
+    this.max = echelleMax(this.ecran, this.c, Math.min(...this.c.zones.map((z) => z.rayon)));
+    const min = echelleEntiere(this.ecran, this.c);
+    this.vue = this.borner(cadrage && cadrage.zoom > 1.01 ? centrerSur(cadrage.cx, cadrage.cy, cadrage.zoom * min, this.ecran) : { e: min, x: 0, y: 0 });
+    this.glisse = null;
+    this.prete = true;
+    this.perimer();
+    // Changer la taille d'un canvas l'efface : on redessine avant que l'écran ne se rafraîchisse.
+    this.dessiner();
+  }
+
+  private borner(v: Vue) { return borner(v, this.ecran, this.c, this.max); }
+  private cadrage() { return versCadrage(this.vue, this.ecran, this.c); }
+
+  private vueChange() {
+    this.vue = this.borner(this.vue);
+    clearTimeout(this.minuterieNet);
+    this.minuterieNet = window.setTimeout(() => { this.net.frais = false; this.demander(); }, 120);
+    this.demander();
+  }
+
+  private allerVers(v: Vue) {
+    const vers = this.borner(v);
+    if (this.calme.matches) { this.vue = vers; this.arrivee(); return; }
+    this.glisse = { de: { ...this.vue }, vers, debut: performance.now() };
+    this.demander();
+  }
+  private arrivee() {
+    this.glisse = null;
+    this.net.frais = false;
+    this.garderCadrage();
+    this.demander();
+  }
+  private garderCadrage() {
+    this.partie.cadrage = this.cadrage();
+    this.evenements.cadrageChange();
+  }
+
+  toutVoir() { this.allerVers({ e: echelleEntiere(this.ecran, this.c), x: 0, y: 0 }); }
+
+  donnerIndice() {
+    const cx = (this.ecran.largeur / 2 - this.vue.x) / this.vue.e, cy = (this.ecran.hauteur / 2 - this.vue.y) / this.vue.e;
+    const zone = this.partie.indice(cx, cy, this.dernierIndice);
+    if (zone < 0) return;
+    this.dernierIndice = zone;
+    const z = this.c.zones[zone], b = this.peinture.boites[zone];
+    // Assez près pour toucher la zone, assez loin pour la voir en entier.
+    const voulu = Math.max(24 / z.rayon, this.vue.e);
+    const large = 0.8 * Math.min(this.ecran.largeur / (b.x1 - b.x0), this.ecran.hauteur / (b.y1 - b.y0));
+    const e = Math.min(this.max, Math.max(Math.min(voulu, large), Math.min(voulu, 16 / z.rayon)));
+    this.allerVers(centrerSur(z.x, z.y, e, this.ecran));
+    this.indice = { zone, debut: performance.now() + (this.calme.matches ? 0 : 300) };
+    this.demander();
+  }
+
+  // --- Gestes ---
+
+  private position(e: PointerEvent | WheelEvent) {
+    const r = this.el.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+  private dessinSous(p: { x: number; y: number }): [number, number] {
+    return [(p.x - this.vue.x) / this.vue.e, (p.y - this.vue.y) / this.vue.e];
+  }
+
+  private poser = (e: PointerEvent) => {
+    if (e.button > 0) return;
+    try { this.el.setPointerCapture(e.pointerId); } catch { /* doigt déjà levé */ }
+    const p = this.position(e);
+    this.doigts.set(e.pointerId, p);
+    if (this.glisse) { this.glisse = null; this.vueChange(); }
+    clearTimeout(this.minuterieLongue);
+    if (this.doigts.size > 1) { this.appui = null; return; }
+    this.appui = p;
+    this.minuterieLongue = window.setTimeout(() => {
+      if (!this.appui) return;
+      this.appui = null;
+      const z = zoneSous(this.c, ...this.dessinSous(p));
+      if (z >= 0 && !this.partie.remplies[z]) { this.partie.choisir(this.c.zones[z].couleur); vibrer(18); }
+    }, APPUI_LONG);
+  };
+
+  private bouger = (e: PointerEvent) => {
+    const avant = this.doigts.get(e.pointerId);
+    if (!avant) return;
+    const p = this.position(e);
+    if (this.appui) {
+      if (Math.hypot(p.x - this.appui.x, p.y - this.appui.y) < TREMBLEMENT) return;
+      this.appui = null;
+      clearTimeout(this.minuterieLongue);
+    }
+    const autres = [...this.doigts].filter(([id]) => id !== e.pointerId).map(([, q]) => q);
+    if (autres.length) {
+      // Deux doigts : chacun compte pour moitié dans le déplacement, l'écart donne le zoom.
+      const o = autres[0];
+      const d0 = Math.hypot(avant.x - o.x, avant.y - o.y), d1 = Math.hypot(p.x - o.x, p.y - o.y);
+      this.vue.x += (p.x - avant.x) / 2; this.vue.y += (p.y - avant.y) / 2;
+      if (d0 > 8) this.vue = zoomer(this.vue, (p.x + o.x) / 2, (p.y + o.y) / 2, d1 / d0, this.max, echelleEntiere(this.ecran, this.c));
+    } else {
+      this.vue.x += p.x - avant.x; this.vue.y += p.y - avant.y;
+    }
+    this.doigts.set(e.pointerId, p);
+    this.vueChange();
+  };
+
+  private lever = (e: PointerEvent) => {
+    clearTimeout(this.minuterieLongue);
+    this.doigts.delete(e.pointerId);
+    if (this.appui) { const p = this.appui; this.appui = null; this.toucher(p); } else if (!this.doigts.size) this.finGeste();
+  };
+  private annuler = (e: PointerEvent) => {
+    clearTimeout(this.minuterieLongue);
+    this.doigts.delete(e.pointerId);
+    this.appui = null;
+    if (!this.doigts.size) this.finGeste();
+  };
+  /** Si les doigts étaient déjà immobiles, plus rien d'autre ne demanderait l'image nette. */
+  private finGeste() { this.garderCadrage(); this.demander(); }
+  private molette = (e: WheelEvent) => {
+    e.preventDefault();
+    const p = this.position(e);
+    this.vue = zoomer(this.vue, p.x, p.y, Math.exp(-e.deltaY * 0.002), this.max, echelleEntiere(this.ecran, this.c));
+    this.vueChange();
+    this.garderCadrage();
+  };
+
+  private toucher(p: { x: number; y: number }) {
+    if (this.partie.finie) return;
+    const vise = zoneVisee(this.partie, ...this.dessinSous(p), this.vue.e);
+    if (vise.zone < 0 || this.partie.remplies[vise.zone]) return;
+    const maintenant = performance.now(), couleur = this.c.zones[vise.zone].couleur;
+    if (couleur !== this.partie.active) { this.refus = { zone: vise.zone, debut: maintenant }; this.demander(); return; }
+    const b = this.peinture.boites[vise.zone];
+    const portee = Math.max(...[b.x0, b.x1].flatMap((x) => [b.y0, b.y1].map((y) => Math.hypot(x - vise.x, y - vise.y))));
+    // La tache est créée avant de remplir : l'abonné sait ainsi que la zone est encore en train de se peindre.
+    this.taches.push({ zone: vise.zone, x: vise.x, y: vise.y, portee, phase: Math.random() * 6, debut: this.calme.matches ? -Infinity : maintenant });
+    if (this.indice?.zone === vise.zone) this.indice = null;
+    const effet = this.partie.remplir(vise.zone);
+    vibrer(effet === 'fini' ? [15, 60, 30] : effet === 'couleurFinie' ? [10, 40, 14] : 8);
+    const calme = this.calme.matches;
+    if (effet === 'couleurFinie' && !calme) this.lueur = { couleur, debut: maintenant + DUREE.tache * 0.7 };
+    if (effet === 'fini') {
+      const attente = calme ? 0 : DUREE.tache;
+      const s = this.ecoutes.signal;
+      setTimeout(() => {
+        if (s.aborted) return;
+        this.toutVoir();
+        if (!calme) this.fin = performance.now() + DUREE.glisse * 0.6;
+        setTimeout(() => { if (!s.aborted) this.evenements.finie(); }, calme ? 0 : DUREE.glisse + DUREE.fin * 0.7);
+      }, attente);
+    }
+    this.demander();
+  }
+
+  // --- Dessin ---
+
+  private partieChange = () => {
+    if (this.partie.active !== this.activeVue) { this.activeVue = this.partie.active; this.indice = null; this.perimer(); }
+    this.demander();
+  };
+  private perimer() { this.net.frais = this.monde.frais = false; this.demander(); }
+  private demander() { if (!this.image && this.prete) this.image = requestAnimationFrame(() => { this.image = 0; this.dessiner(); }); }
+
+  private pleine = (i: number) => !!this.partie.remplies[i] && !this.taches.some((t) => t.zone === i);
+
+  private refaireNet() {
+    const n = this.net, { e, x, y } = this.vue, k = this.dpr;
+    for (const { toile, g } of [n.fond, n.encre]) {
+      if (toile.width !== this.el.width || toile.height !== this.el.height) { toile.width = this.el.width; toile.height = this.el.height; }
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, toile.width, toile.height);
+      g.setTransform(e * k, 0, 0, e * k, x * k, y * k);
+    }
+    this.peinture.scene(n.fond.g, this.couleurs, e, this.pleine, this.partie.active,
+      { x0: -x / e, y0: -y / e, x1: (this.ecran.largeur - x) / e, y1: (this.ecran.hauteur - y) / e });
+    this.peinture.encre(n.encre.g, this.couleurs);
+    n.vue = { e, x, y };
+    n.frais = true;
+  }
+
+  private refaireMonde() {
+    const m = this.monde, w = Math.round(this.c.largeur * FINESSE), h = Math.round(this.c.hauteur * FINESSE);
+    for (const { toile, g } of [m.fond, m.encre]) {
+      if (toile.width !== w || toile.height !== h) { toile.width = w; toile.height = h; }
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, w, h);
+      g.setTransform(w / this.c.largeur, 0, 0, h / this.c.hauteur, 0, 0);
+    }
+    this.peinture.scene(m.fond.g, this.couleurs, FINESSE, this.pleine, this.partie.active);
+    this.peinture.encre(m.encre.g, this.couleurs);
+    m.frais = true;
+  }
+
+  /** Une tache a fini de s'étendre : on l'ajoute aux images gardées, sans tout redessiner. */
+  private secher(zone: number) {
+    // Même périmées, ces images servent encore pendant un geste : la zone ne doit pas y redevenir vide.
+    for (const [g, e] of [[this.net.fond.g, this.net.vue.e], [this.monde.fond.g, FINESSE]] as const) {
+      if (!e) continue;
+      g.lineJoin = 'round';
+      this.peinture.couleur(g, zone, e);
+      const vides = this.peinture.voisines[zone].filter((v) => !this.pleine(v));
+      for (const active of [false, true]) for (const v of vides) if (this.partie.estCible(v) === active) this.peinture.vide(g, v, active, this.couleurs, e);
+    }
+  }
+
+  private dessiner() {
+    if (!this.prete) return;
+    const t = performance.now(), { g } = this, k = this.dpr;
+    if (this.glisse) {
+      const { de, vers, debut } = this.glisse, p = Math.min(1, (t - debut) / DUREE.glisse), q = p < 0.5 ? 2 * p * p : 1 - 2 * (1 - p) ** 2;
+      // On interpole le centre et le logarithme du zoom : le mouvement paraît régulier.
+      const e = de.e * (vers.e / de.e) ** q, demi = { x: this.ecran.largeur / 2, y: this.ecran.hauteur / 2 };
+      const f = Math.abs(vers.e - de.e) < 1e-6 ? q : (e - de.e) / (vers.e - de.e);
+      const u = Math.abs(vers.e - de.e) < 1e-6 ? f : (f * vers.e) / e;
+      const centre = (v: Vue, a: 'x' | 'y') => (demi[a] - v[a]) / v.e;
+      const cx = centre(de, 'x') + (centre(vers, 'x') - centre(de, 'x')) * u, cy = centre(de, 'y') + (centre(vers, 'y') - centre(de, 'y')) * u;
+      this.vue = p >= 1 ? vers : { e, x: demi.x - cx * e, y: demi.y - cy * e };
+      if (p >= 1) this.arrivee();
+    }
+
+    const seches = this.taches.filter((q) => t - q.debut >= DUREE.tache);
+    if (seches.length) {
+      this.taches = this.taches.filter((q) => !seches.includes(q));
+      for (const s of seches) this.secher(s.zone);
+    }
+    const enMouvement = this.glisse || this.doigts.size > 0 && !this.appui;
+    if (!this.net.frais && (!enMouvement || !this.net.vue.e)) this.refaireNet();
+    if (!this.monde.frais) {
+      clearTimeout(this.minuterieMonde);
+      // Ce travail attend un moment libre : il ne sert qu'au prochain geste.
+      this.minuterieMonde = window.setTimeout(() => { if (!this.monde.frais) { this.refaireMonde(); this.demander(); } }, 160);
+    }
+
+    const { e, x, y } = this.vue, nv = this.net.vue;
+    const meme = nv.e === e && nv.x === x && nv.y === y;
+    const poser = (quoi: 'fond' | 'encre') => {
+      if (!meme && this.monde.fond.toile.width > 1) {
+        g.setTransform(k, 0, 0, k, x * k, y * k);
+        g.drawImage(this.monde[quoi].toile, 0, 0, this.c.largeur * e, this.c.hauteur * e);
+      }
+      // Trop agrandie ou trop réduite, l'image de l'écran n'apporte plus rien.
+      const r = e / nv.e;
+      if (meme) { g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(this.net[quoi].toile, 0, 0); }
+      else if (quoi === 'fond' || this.peinture.aDesTraits) {
+        // Les traits sont transparents : superposer les deux images les épaissirait, on n'en garde qu'une.
+        if (quoi === 'encre' && this.monde.frais) return;
+        g.setTransform(r, 0, 0, r, (x - nv.x * r) * k, (y - nv.y * r) * k);
+        g.drawImage(this.net[quoi].toile, 0, 0);
+      }
+    };
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, this.el.width, this.el.height);
+    poser('fond');
+
+    const dessin = () => g.setTransform(e * k, 0, 0, e * k, x * k, y * k);
+    dessin();
+    for (const q of this.taches) this.etaler(q, (t - q.debut) / DUREE.tache);
+    if (this.lueur) this.briller(t);
+    if (this.indice) this.respirer(t);
+    if (this.peinture.aDesTraits) poser('encre');
+    dessin();
+    this.ecrireChiffres(t);
+    if (this.fin !== null) this.monter(t);
+
+    if (this.taches.length || this.lueur || this.indice || this.refus || this.glisse || this.fin !== null) this.demander();
+  }
+
+  /** La couleur part du doigt et gagne toute la zone, avec un bord irrégulier et plus dense. */
+  private etaler(q: Tache, part: number) {
+    const { g } = this, chemin = this.peinture.chemins[q.zone], teinte = this.c.palette[this.c.zones[q.zone].couleur] as RVB;
+    const avance = ralentir(Math.max(0, part)), R = q.portee * 1.3 * avance;
+    const tache = new Path2D();
+    for (let i = 0; i <= 48; i++) {
+      const a = (i / 48) * 2 * Math.PI, r = R * (1 + 0.11 * Math.sin(3 * a + q.phase) + 0.07 * Math.sin(7 * a - 2 * q.phase) + 0.03 * Math.sin(13 * a));
+      tache.lineTo(q.x + Math.cos(a) * r, q.y + Math.sin(a) * r);
+    }
+    tache.closePath();
+    g.save();
+    g.clip(chemin, 'evenodd');
+    g.fillStyle = css(teinte);
+    g.fill(tache);
+    g.strokeStyle = css(nuancer(teinte, -0.4));
+    g.globalAlpha = 0.45 * (1 - avance);
+    g.lineWidth = Math.min(14, q.portee * 0.2);
+    g.stroke(tache);
+    g.restore();
+  }
+
+  /** Couleur terminée : une lueur passe sur ses zones, de gauche à droite. */
+  private briller(t: number) {
+    const { couleur, debut } = this.lueur!, p = (t - debut) / DUREE.couleur;
+    if (p >= 1) { this.lueur = null; return; }
+    if (p < 0) return;
+    this.g.fillStyle = '#fff6e0';
+    this.c.zones.forEach((z, i) => {
+      if (z.couleur !== couleur) return;
+      const q = (p - (z.x / this.c.largeur) * 0.4) / 0.6;
+      if (q <= 0 || q >= 1) return;
+      this.g.globalAlpha = 0.45 * Math.sin(q * Math.PI);
+      this.g.fill(this.peinture.chemins[i], 'evenodd');
+    });
+    this.g.globalAlpha = 1;
+  }
+
+  private respirer(t: number) {
+    const { zone, debut } = this.indice!, { g } = this;
+    if (t > debut + DUREE.indice) { this.indice = null; return; }
+    if (t < debut) return;
+    g.save();
+    g.clip(this.peinture.chemins[zone], 'evenodd');
+    g.strokeStyle = this.couleurs.indice;
+    g.globalAlpha = this.calme.matches ? 1 : 0.35 + 0.65 * Math.abs(Math.sin((t - debut) / 350));
+    g.lineWidth = 9 / this.vue.e;
+    g.stroke(this.peinture.chemins[zone]);
+    g.restore();
+  }
+
+  private ecrireChiffres(t: number) {
+    if (this.partie.finie) return;
+    const { g } = this, { e, x, y } = this.vue, active = this.partie.active;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (this.refus && t - this.refus.debut > DUREE.refus) this.refus = null;
+    let police = '';
+    this.c.zones.forEach((z, i) => {
+      if (this.partie.remplies[i]) return;
+      const X = z.x * e + x, Y = z.y * e + y;
+      if (X < -20 || Y < -20 || X > this.ecran.largeur + 20 || Y > this.ecran.hauteur + 20) return;
+      const enMain = z.couleur === active, deux = z.couleur > 8;
+      let px = Math.min(z.rayon * e * (deux ? 1 : 1.25), enMain ? 19 : 15);
+      if (px < 6) return;
+      if (this.refus?.zone === i) px *= 1 + (this.calme.matches ? 0.3 : 0.7 * Math.sin(((t - this.refus.debut) / DUREE.refus) * Math.PI));
+      const f = `${enMain ? 700 : 500} ${(Math.round(px * 4) / 4 / e).toFixed(3)}px ${POLICE}`;
+      if (f !== police) g.font = police = f;
+      g.fillStyle = enMain ? this.couleurs.chiffreActif : this.couleurs.chiffre;
+      g.fillText(String(z.couleur + 1), z.x, z.y + (px * 0.05) / e);
+    });
+  }
+
+  /** Dernier coup de pinceau : une lueur monte sur tout le dessin. */
+  private monter(t: number) {
+    const p = (t - this.fin!) / DUREE.fin;
+    if (p >= 1) { this.fin = null; return; }
+    if (p < 0) return;
+    const { largeur: w, hauteur: h } = this.c, bande = h * 0.4, haut = h - (h + bande) * ralentir(p);
+    const d = this.g.createLinearGradient(0, haut, 0, haut + bande);
+    d.addColorStop(0, 'rgba(255,246,224,0)');
+    d.addColorStop(0.5, 'rgba(255,246,224,.5)');
+    d.addColorStop(1, 'rgba(255,246,224,0)');
+    this.g.fillStyle = d;
+    this.g.fillRect(0, Math.max(0, haut), w, Math.min(h, haut + bande) - Math.max(0, haut));
+  }
+}

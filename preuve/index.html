@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Colorêve : banc d'essai de la conversion</title>
+<body style="margin:0;font:16px system-ui">
+<p><input type="file" accept="image/*" id="f">
+<select id="niveau"><option value="doux">Doux</option><option value="normal" selected>Normal</option><option value="detaille">Détaillé</option></select>
+<select id="reglage"><option value="auto">Auto</option><option value="photo">Photo</option><option value="dessin">Dessin</option></select>
+<span id="info"></span></p>
+<canvas id="vierge"></canvas><canvas id="colorie"></canvas>
+<script type="module" src="./banc.ts"></script>
+</body></html>

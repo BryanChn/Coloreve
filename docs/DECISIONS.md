@@ -1,0 +1,42 @@
+# Décisions
+
+## 22 décembre 2026 : direction artistique « Veillée »
+
+Choix de Bryan. Elle colle au moment visé (le soir, sur le canapé) et respecte le mieux les couleurs des photos. Écartées : Tesselle, dont les joints mangent les petites zones, et Mouliné, dont la texture de broderie gênerait les photos détaillées. Détail dans [DA.md](DA.md).
+
+## 22 décembre 2026 : le jeu s'appelle Colorêve
+
+Choix de Bryan. Le dépôt est `Coloreve`, car GitHub refuse l'accent.
+
+## 22 décembre 2026 : comment une image devient un coloriage
+
+Code dans `src/conversion/`, écrit pour le projet. Le dépôt `paintbynumbersgenerator` n'a servi que de repère : aucune ligne n'en est reprise.
+
+- **Fusionner plutôt que réduire les couleurs d'abord.** La piste de départ (k-means, puis découpe) émiette les photos. On part de petites régions et on fusionne toujours la paire qui coûte le moins à l'image. Un œil sombre sur un visage survit, un reflet dans l'herbe disparaît, et on s'arrête au nombre de zones voulu.
+- **Les textures comptent moins.** Feuillage, gravier et grillage perdent leurs détails avant le sujet.
+- **Les petits détails qui tranchent sont agrandis** au lieu d'être effacés (un œil, une pièce, un bouton), pour rester touchables.
+- **Visages** : `pico.js` (licence MIT), modèle de 240 Ko exécuté sur le téléphone. Un visage repéré reçoit plus de zones et de couleurs. Une détection incertaine n'en reçoit que la moitié.
+- **Photo ou Dessin** : choix d'après le grain de l'image. Sur 100 photos, 98 sont bien classées ; sur 60 dessins, 49. Dans le doute on répond « photo », car l'erreur inverse abîme plus le résultat. Le réglage reste modifiable à la main.
+- **Contours partagés** : chaque frontière est calculée une fois et sert aux deux zones voisines, donc aucun trou possible.
+- **Écart entre couleurs** : au moins 9, 7 ou 5,5 (CIEDE2000) selon le niveau. Une image presque grise reçoit donc moins de couleurs que prévu.
+- **Zoom maximal** : à calculer pour chaque coloriage, pour que la plus petite zone (champ `rayon`) fasse au moins 11 px de rayon à l'écran.
+
+## 22 décembre 2026 : comment le jeu dessine et sauvegarde
+
+- **React pour l'interface, une classe à part pour la feuille.** `Toile` dessine dans un canvas et ne passe pas par React : pendant un zoom, il faut une image toutes les 16 ms.
+- **Deux images en mémoire.** Pendant un geste, on déplace une image déjà peinte ; à l'arrêt, on redessine net. Repeindre 700 zones à chaque image serait trop lent.
+- **L'état change avant l'animation.** Une zone est « remplie » dès l'appui, la couleur s'étale ensuite. Deux appuis rapides comptent donc tous les deux.
+- **L'ordre des zones est sauvegardé**, pas seulement la liste : il servira à la vidéo accélérée.
+- **Une écriture à la fois.** Si on remplit dix zones pendant une sauvegarde, une seule autre suit, avec le dernier état.
+- **L'adresse suit l'écran** (`#importer`, `#c-…`), pour que le bouton retour d'Android fonctionne.
+- **Pas de contour entre deux zones remplies** : le dépôt de pigment au bord suffit, et la photo reste plus reconnaissable.
+- **Polices livrées avec le jeu** : Rosarivo et Figtree, licence SIL OFL 1.1.
+- **Lien de test** : page privée hébergée sur claude.ai, visible par Bryan seul. Ce n'est pas l'adresse définitive.
+- **Le modèle des visages est rangé dans le fichier du worker** : certains hébergeurs refusent de servir un fichier `.bin`.
+
+## 23 décembre 2026 : mise en ligne et hors ligne
+
+- **Vercel, avec l'accord de Bryan.** L'adresse est publique, mais elle demande aux moteurs de recherche de l'ignorer.
+- **La page ne peut rien envoyer ailleurs.** La règle de sécurité (`Content-Security-Policy`) n'autorise que l'adresse du jeu : même une erreur de code ne pourrait pas faire partir une photo.
+- **Service worker écrit à la main**, 30 lignes : il garde tout le jeu sur le téléphone. Une nouvelle version attend le lancement suivant, pour ne jamais couper une partie.
+- **Sauvegarde de secours en un seul fichier JSON.** La restaurer n'efface rien et ne fait jamais reculer un coloriage plus avancé.
