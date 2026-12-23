@@ -7,8 +7,8 @@ import { ecart2000, rgbVersLab } from '../src/conversion/couleur';
 
 const dessins = THEMES.flatMap((t) => t.dessins);
 
-it('a trois thèmes de cinq dessins, et rien d’oublié', () => {
-  expect(THEMES.map((t) => t.dessins.length)).toEqual([5, 5, 5]);
+it('a quatre thèmes de cinq dessins, et rien d’oublié', () => {
+  expect(THEMES.map((t) => t.dessins.length)).toEqual([5, 5, 5, 5]);
   expect(Object.keys(modeles).sort()).toEqual(dessins.map((e) => e.id).sort());
 });
 

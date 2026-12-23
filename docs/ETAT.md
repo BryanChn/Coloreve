@@ -5,7 +5,7 @@
 - **Étape 1, preuve de conversion** : faite. Sujet reconnaissable sur les 12 cas, regardés un par un.
 - **Étape 2, direction artistique** : voir [DA.md](DA.md).
 - **Étape 3, jeu jouable** : faite, voir la [spécification](specs/etape-3-jeu-jouable.md). Importer, recadrer, colorier, sauvegarder, ranger, terminer, comparer, garder l'image.
-- **Étape 4, bibliothèque et finitions** : faite sur `develop`. Installation, hors ligne, sauvegarde de secours, et [bibliothèque](specs/etape-4-bibliotheque.md) de 15 dessins en 3 thèmes.
+- **Étape 4, bibliothèque et finitions** : faite sur `develop`. Installation, hors ligne, sauvegarde de secours, et [bibliothèque](specs/etape-4-bibliotheque.md) de 20 dessins en 4 thèmes, dont Noël.
 
 ## Essayer le jeu
 
@@ -37,6 +37,7 @@ Fluidité, vibrations, collage d'une image depuis le clavier Android, vitesse de
 ## Limites connues
 
 - Bibliothèque : 30 à 98 zones par dessin ont un rayon de moins de 7 px dans le dessin (étoiles, feuilles) ; il faut zoomer pour les toucher.
+- Mise à jour du jeu : fermer puis rouvrir la prend. Recharger le même onglet la laisse parfois en attente, car Chrome attend que l'ancien service worker ait fini.
 - Un dessin de la bibliothèque déjà commencé garde ses zones d'origine, même si le dessin est retouché ensuite.
 
 - Visage de moins de 100 px environ (personnes en pied) : silhouette reconnaissable, traits du visage non. L'écran d'import propose alors de recadrer.
@@ -58,4 +59,5 @@ Fluidité, vibrations, collage d'une image depuis le clavier Android, vitesse de
 
 1. Corriger ce que Bryan remarque sur son téléphone.
 2. Test par sa copine.
-3. Thèmes suivants : musique, Noël, Halloween.
+3. Thèmes suivants : musique, Halloween.
+4. Après les fêtes, redescendre Noël dans la liste (l'ordre de `THEMES` dans le catalogue).
