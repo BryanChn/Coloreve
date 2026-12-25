@@ -40,7 +40,7 @@ Fluidité, vibrations, collage d'une image depuis le clavier Android, vitesse de
 ## Limites connues
 
 - Grands défis : jusqu'à 390 zones sur 795 ont un rayon de moins de 7 px dans le dessin ; c'est voulu, il faut zoomer. Au zoom maximal, toutes se touchent.
-- Dessins géants (jusqu'à 1 910 zones) : fluidité pas encore vue sur un vrai téléphone.
+- Dessins géants (jusqu'à 1 910 zones) : 60 images par seconde au zoom et 2,4 s d'ouverture au plus dans Chromium de bureau, pas encore vus sur un vrai téléphone.
 - Bibliothèque, autres thèmes : 30 à 98 zones par dessin ont un rayon de moins de 7 px dans le dessin (étoiles, feuilles) ; il faut zoomer pour les toucher.
 - Mise à jour du jeu : fermer puis rouvrir la prend. Recharger le même onglet la laisse parfois en attente, car Chrome attend que l'ancien service worker ait fini.
 - Un dessin de la bibliothèque déjà commencé garde ses zones d'origine, même si le dessin est retouché ensuite.
