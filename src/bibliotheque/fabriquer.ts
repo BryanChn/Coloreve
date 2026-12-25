@@ -2,37 +2,44 @@
 import { tracerContours } from '../conversion/contours';
 import type { Coloriage } from '../conversion/types';
 import { centres, composantes, voisinage } from '../conversion/zones';
-import { balayer, Crayon, HAUTEUR, LARGEUR } from './crayon';
-import type { Modele } from './types';
+import { balayer, Crayon } from './crayon';
+import { deplier, TEINTES } from './plan';
+import type { Modele, ModelePlan } from './types';
 
 /** Rayon minimal d'une zone : plus large que pour une photo, le dessin est fait pour ça. */
 export const RAYON_MIN = 5.5;
 
-export function fabriquer(m: Modele): Coloriage {
-  const d = new Crayon(m.fond), w = LARGEUR, h = HAUTEUR;
+export function fabriquer(m: Modele | ModelePlan): Coloriage {
+  const noms = Object.keys(m.couleurs);
+  if ('plan' in m) return assembler(m, noms, deplier(m.plan, m.largeur * m.hauteur, m.largeur), Array.from({ length: 256 }, (_, k) => k % TEINTES), m.largeur, m.hauteur, false, []);
+  const d = new Crayon(m.fond, m.largeur, m.hauteur, m.carre), w = d.largeur, h = d.hauteur;
   m.dessiner(d);
   if (m.carre) d.pixeliser(m.carre);
-  const noms = Object.keys(m.couleurs);
   const rang = d.couleur.map((nom) => {
     const k = noms.indexOf(nom);
     if (k < 0) throw new Error(`Couleur « ${nom} » inconnue`);
     return k;
   });
-  const { carte, couleur, aire } = ramasser(d.carte, rang, w, h);
+  return assembler(m, noms, d.carte, rang, w, h, !!m.carre, d.traits);
+}
+
+/** Des formes brutes au coloriage : zones, contours, place des chiffres, palette. */
+function assembler(m: { couleurs: Record<string, string> }, noms: string[], brut: Int32Array, rang: number[], w: number, h: number, carre: boolean, traits: Float32Array[]): Coloriage {
+  const { carte, couleur, aire } = ramasser(brut, rang, w, h);
   // Une couleur entièrement recouverte n'a pas sa place dans la palette.
   const utiles = noms.map((_, k) => k).filter((k) => couleur.includes(k));
-  const { boucles, frontieres } = tracerContours(carte, couleur.length, w, h, !m.carre);
+  const { boucles, frontieres } = tracerContours(carte, couleur.length, w, h, !carre);
   const pos = centres(carte, couleur.length, w, h);
   // Un chiffre ne se pose pas sous un trait d'encre, sauf s'il n'y a pas d'autre place.
   const libre = carte.slice();
-  for (const t of d.traits) balayer(t, (i, j) => libre.fill(couleur.length, i, j));
+  for (const t of traits) balayer(t, (i, j) => libre.fill(couleur.length, i, j), w, h);
   centres(libre, couleur.length + 1, w, h).forEach((c, i) => { if (i < pos.length && c.rayon >= RAYON_MIN) pos[i] = c; });
   return {
-    largeur: w, hauteur: h, reglage: 'dessin', pixelArt: !!m.carre, visages: 0, plusGrandVisage: 0,
+    largeur: w, hauteur: h, reglage: 'dessin', pixelArt: carre, visages: 0, plusGrandVisage: 0,
     palette: utiles.map((k) => rvb(m.couleurs[noms[k]])),
     noms: utiles.map((k) => noms[k]),
     zones: couleur.map((c, i) => ({ couleur: utiles.indexOf(c), aire: aire[i], x: pos[i].x, y: pos[i].y, rayon: pos[i].rayon, boucles: boucles[i] })),
-    carte: Uint16Array.from(carte), frontieres, traits: d.traits,
+    carte: Uint16Array.from(carte), frontieres, traits,
   };
 }
 

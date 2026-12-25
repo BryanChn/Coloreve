@@ -14,8 +14,8 @@ const DUREE = { tache: 720, refus: 420, couleur: 900, indice: 2200, fin: 1500, g
 const APPUI_LONG = 420;
 /** Au-delà de ce déplacement (px), un appui devient un glissement. */
 const TREMBLEMENT = 9;
-/** Finesse de l'image `monde`, par rapport au dessin. */
-const FINESSE = 1.75;
+/** Finesse de l'image `monde`, par rapport au dessin, et nombre de pixels à ne pas dépasser : un dessin géant ne doit pas remplir la mémoire. */
+const FINESSE = 1.75, PIXELS_MONDE = 4.2e6;
 
 interface Tache { zone: number; x: number; y: number; portee: number; phase: number; debut: number }
 interface Couche { toile: HTMLCanvasElement; g: CanvasRenderingContext2D }
@@ -32,6 +32,7 @@ export class Toile {
   private vue: Vue = { e: 1, x: 0, y: 0 };
   private max = 1;
   private prete = false;
+  private readonly finesse: number;
 
   private net = { fond: couche(), encre: couche(), vue: { e: 0, x: 0, y: 0 } as Vue, frais: false };
   private monde = { fond: couche(), encre: couche(), frais: false };
@@ -64,6 +65,7 @@ export class Toile {
     private readonly evenements: { finie: () => void; cadrageChange: () => void },
   ) {
     this.c = partie.coloriage;
+    this.finesse = Math.min(FINESSE, Math.sqrt(PIXELS_MONDE / (this.c.largeur * this.c.hauteur)));
     this.g = el.getContext('2d')!;
     this.activeVue = partie.active;
     const o = { signal: this.ecoutes.signal };
@@ -287,14 +289,14 @@ export class Toile {
   }
 
   private refaireMonde() {
-    const m = this.monde, w = Math.round(this.c.largeur * FINESSE), h = Math.round(this.c.hauteur * FINESSE);
+    const m = this.monde, w = Math.round(this.c.largeur * this.finesse), h = Math.round(this.c.hauteur * this.finesse);
     for (const { toile, g } of [m.fond, m.encre]) {
       if (toile.width !== w || toile.height !== h) { toile.width = w; toile.height = h; }
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.clearRect(0, 0, w, h);
       g.setTransform(w / this.c.largeur, 0, 0, h / this.c.hauteur, 0, 0);
     }
-    this.peinture.scene(m.fond.g, this.couleurs, FINESSE, this.pleine, this.allumee);
+    this.peinture.scene(m.fond.g, this.couleurs, this.finesse, this.pleine, this.allumee);
     this.peinture.encre(m.encre.g, this.couleurs);
     m.frais = true;
   }
@@ -302,7 +304,7 @@ export class Toile {
   /** Une tache a fini de s'étendre : on l'ajoute aux images gardées, sans tout redessiner. */
   private secher(zone: number) {
     // Même périmées, ces images servent encore pendant un geste : la zone ne doit pas y redevenir vide.
-    for (const [g, e] of [[this.net.fond.g, this.net.vue.e], [this.monde.fond.g, FINESSE]] as const) {
+    for (const [g, e] of [[this.net.fond.g, this.net.vue.e], [this.monde.fond.g, this.finesse]] as const) {
       if (!e) continue;
       g.lineJoin = 'round';
       this.peinture.couleur(g, zone, e);
