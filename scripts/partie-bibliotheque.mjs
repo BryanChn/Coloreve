@@ -29,7 +29,7 @@ await page.waitForFunction(() => [...document.querySelectorAll('.theme img')].sl
 await photo('01-bibliotheque');
 const cartes = page.locator('.theme .ouvrir');
 const nombre = await cartes.count();
-verifier(nombre === 30, `${nombre} dessins affichés`);
+verifier(nombre === 55, `${nombre} dessins affichés`);
 await page.locator('.defile').evaluate((e) => { e.scrollTop = e.scrollHeight; });
 await page.waitForTimeout(500);
 await photo('02-bibliotheque-bas');

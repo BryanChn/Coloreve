@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { THEMES, vignetteDe, type Entree } from '../bibliotheque/catalogue';
+import { tailleDe, THEMES, vignetteDe, type Entree } from '../bibliotheque/catalogue';
 import { preparer } from '../bibliotheque/preparer';
 import { enBlob, lireCouleurs, Peinture } from '../jeu/peinture';
 import { aller } from '../route';
@@ -56,7 +56,7 @@ function Dessin({ entree: e, fiche, attente, ouvrir }: { entree: Entree; fiche?:
         </span>
         {faites > 0 && !fini && <span className="avance" aria-hidden="true"><i style={{ width: `${(faites / e.zones) * 100}%` }} /></span>}
         <span className="titre">{e.titre}</span>
-        <span className="doux">{fini ? 'terminé' : faites ? `encore ${reste} zone${reste > 1 ? 's' : ''}` : `${e.zones} zones`}</span>
+        <span className="doux">{fini ? 'terminé' : faites ? `encore ${reste} zone${reste > 1 ? 's' : ''}` : [`${e.zones.toLocaleString('fr-FR')} zones`, tailleDe(e.zones)].filter(Boolean).join(' · ')}</span>
       </button>
     </li>
   );

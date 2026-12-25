@@ -3,8 +3,10 @@
  * Tout est calculé, rien n'est tiré au sort : un même dessin donne toujours exactement les mêmes zones.
  */
 
-/** Feuille des dessins, en pixels de travail. */
+/** Feuille habituelle des dessins, en pixels de travail. Un dessin peut en choisir une autre (`largeur`, `hauteur`). */
 export const LARGEUR = 720, HAUTEUR = 1024;
+/** Côté habituel d'un carré de pixel art. */
+export const CARRE = 16;
 
 /** Un point ; le troisième nombre vaut 1 pour un angle vif (formes) ou donne la largeur (rubans et traits). */
 export type Point = readonly [number, number, number?];
@@ -56,8 +58,8 @@ export function plaque(x: number, y: number, l: number, h: number, r: number): F
   }
   return f;
 }
-/** Tout ce qui est sous une crête souple, jusqu'en bas de la feuille. */
-export function sous(crete: readonly Point[], bas = HAUTEUR + 20): Forme {
+/** Tout ce qui est sous une crête souple, jusqu'en bas de la feuille, même d'une très grande. */
+export function sous(crete: readonly Point[], bas = 3000): Forme {
   const l = ligne(crete);
   return [...l.flat(), l[l.length - 1][0], bas, l[0][0], bas];
 }
@@ -126,7 +128,7 @@ export interface Place { angle?: number; echelle?: number; miroir?: boolean }
 
 export class Crayon {
   /** Numéro de la forme visible à chaque pixel. */
-  readonly carte = new Int32Array(LARGEUR * HAUTEUR);
+  readonly carte: Int32Array;
   /** Couleur de chaque forme posée. */
   readonly couleur: string[] = [];
   /** Encre posée : une ligne et ses largeurs, ou une tache et son centre. `apres` : ce qui est posé ensuite la cache. */
@@ -134,13 +136,16 @@ export class Crayon {
   private m: Matrice = [1, 0, 0, 1, 0, 0];
   private masque: Uint8Array | null = null;
 
-  constructor(fond: string) { this.couleur.push(fond); }
+  constructor(fond: string, readonly largeur = LARGEUR, readonly hauteur = HAUTEUR, readonly carre = CARRE) {
+    this.carte = new Int32Array(largeur * hauteur);
+    this.couleur.push(fond);
+  }
 
   /** Pose une ou plusieurs formes ; chacune sera une zone (ou plusieurs, si une autre la coupe en deux). */
   pose(couleur: string, ...formes: Forme[]) {
     for (const f of formes) {
       const id = this.nouvelle(couleur);
-      balayer(this.placer(f), (i, j) => {
+      this.balayer(this.placer(f), (i, j) => {
         if (this.masque) { for (; i < j; i++) if (this.masque[i]) this.carte[i] = id; } else this.carte.fill(id, i, j);
       });
     }
@@ -154,15 +159,15 @@ export class Crayon {
   }
   /** Le bord d'une forme, du côté (dx, dy). */
   croissant(forme: Forme, couleur: string, dx: number, dy: number) {
-    const id = this.nouvelle(couleur), dedans = new Uint8Array(LARGEUR * HAUTEUR);
-    balayer(this.placer(forme.map((v, i) => v - (i % 2 ? dy : dx))), (i, j) => dedans.fill(1, i, j));
-    balayer(this.placer(forme), (i, j) => { for (; i < j; i++) if (!dedans[i] && (!this.masque || this.masque[i])) this.carte[i] = id; });
+    const id = this.nouvelle(couleur), dedans = new Uint8Array(this.largeur * this.hauteur);
+    this.balayer(this.placer(forme.map((v, i) => v - (i % 2 ? dy : dx))), (i, j) => dedans.fill(1, i, j));
+    this.balayer(this.placer(forme), (i, j) => { for (; i < j; i++) if (!dedans[i] && (!this.masque || this.masque[i])) this.carte[i] = id; });
   }
 
   /** Tout ce qui est dessiné dans `suite` reste à l'intérieur de la forme. */
   dans(forme: Forme, suite: () => void) {
-    const avant = this.masque, m = new Uint8Array(LARGEUR * HAUTEUR);
-    balayer(this.placer(forme), (i, j) => { for (; i < j; i++) m[i] = avant ? avant[i] : 1; });
+    const avant = this.masque, m = new Uint8Array(this.largeur * this.hauteur);
+    this.balayer(this.placer(forme), (i, j) => { for (; i < j; i++) m[i] = avant ? avant[i] : 1; });
     this.masque = m;
     suite();
     this.masque = avant;
@@ -196,7 +201,7 @@ export class Crayon {
   }
   /** Les contours d'encre encore visibles, une fois tout posé. */
   get traits(): Float32Array[] {
-    const cache = (x: number, y: number, apres: number) => x >= 0 && y >= 0 && x < LARGEUR && y < HAUTEUR && this.carte[(y | 0) * LARGEUR + (x | 0)] >= apres;
+    const cache = (x: number, y: number, apres: number) => x >= 0 && y >= 0 && x < this.largeur && y < this.hauteur && this.carte[(y | 0) * this.largeur + (x | 0)] >= apres;
     return this.encres.flatMap((e) => {
       if ('tache' in e) return cache(e.centre[0], e.centre[1], e.apres) ? [] : [Float32Array.from(e.tache)];
       // Un trait en partie caché devient plusieurs bouts.
@@ -212,9 +217,10 @@ export class Crayon {
     this.couleur.length = 0;
     for (const n of noms) if (!rang.has(n)) { rang.set(n, this.couleur.length); this.couleur.push(n); }
     const milieu = (v: number, max: number) => Math.min(max - 1, Math.floor(v / cote) * cote + (cote >> 1));
-    for (let y = 0; y < HAUTEUR; y++) for (let x = 0; x < LARGEUR; x++) this.carte[y * LARGEUR + x] = rang.get(noms[avant[milieu(y, HAUTEUR) * LARGEUR + milieu(x, LARGEUR)]])!;
+    for (let y = 0; y < this.hauteur; y++) for (let x = 0; x < this.largeur; x++) this.carte[y * this.largeur + x] = rang.get(noms[avant[milieu(y, this.hauteur) * this.largeur + milieu(x, this.largeur)]])!;
   }
 
+  private balayer(f: Forme, rendre: (debut: number, fin: number) => void) { balayer(f, rendre, this.largeur, this.hauteur); }
   private nouvelle(couleur: string) { this.couleur.push(couleur); return this.couleur.length - 1; }
   private placer(f: Forme): Forme {
     const [a, b, c, d, e, g] = this.m, r = new Array<number>(f.length);
@@ -224,11 +230,11 @@ export class Crayon {
 }
 
 /** Donne, ligne par ligne, les pixels dont le centre est dans la forme : de `debut` compris à `fin` exclu. */
-export function balayer(f: ArrayLike<number>, rendre: (debut: number, fin: number) => void) {
+export function balayer(f: ArrayLike<number>, rendre: (debut: number, fin: number) => void, largeur = LARGEUR, hauteur = HAUTEUR) {
   const n = f.length / 2;
   let haut = Infinity, bas = -Infinity;
   for (let i = 0; i < n; i++) { haut = Math.min(haut, f[2 * i + 1]); bas = Math.max(bas, f[2 * i + 1]); }
-  const y0 = Math.max(0, Math.ceil(haut - 0.5)), y1 = Math.min(HAUTEUR - 1, Math.floor(bas - 0.5));
+  const y0 = Math.max(0, Math.ceil(haut - 0.5)), y1 = Math.min(hauteur - 1, Math.floor(bas - 0.5));
   if (y1 < y0) return;
   const lignes: { x: number; s: number }[][] = Array.from({ length: y1 - y0 + 1 }, () => []);
   for (let i = 0; i < n; i++) {
@@ -243,8 +249,8 @@ export function balayer(f: ArrayLike<number>, rendre: (debut: number, fin: numbe
     for (let i = 0; i < l.length - 1; i++) {
       tours += l[i].s;
       if (!tours) continue;
-      const debut = Math.max(0, Math.ceil(l[i].x - 0.5)), fin = Math.min(LARGEUR, Math.ceil(l[i + 1].x - 0.5));
-      if (fin > debut) rendre((k + y0) * LARGEUR + debut, (k + y0) * LARGEUR + fin);
+      const debut = Math.max(0, Math.ceil(l[i].x - 0.5)), fin = Math.min(largeur, Math.ceil(l[i + 1].x - 0.5));
+      if (fin > debut) rendre((k + y0) * largeur + debut, (k + y0) * largeur + fin);
     }
   });
 }

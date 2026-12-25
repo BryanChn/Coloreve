@@ -3,13 +3,28 @@ import { describe, expect, it } from 'vitest';
 import { THEMES } from '../src/bibliotheque/catalogue';
 import { modeles } from '../src/bibliotheque/dessins';
 import { fabriquer, RAYON_MIN } from '../src/bibliotheque/fabriquer';
+import { suite } from '../src/bibliotheque/crayon';
+import { deplier, plier } from '../src/bibliotheque/plan';
 import { ecart2000, rgbVersLab } from '../src/conversion/couleur';
 
 const dessins = THEMES.flatMap((t) => t.dessins);
 
-it('a six thèmes de cinq dessins, et rien d’oublié', () => {
-  expect(THEMES.map((t) => t.dessins.length)).toEqual([5, 5, 5, 5, 5, 5]);
+it('a onze thèmes de cinq dessins, et rien d’oublié', () => {
+  expect(THEMES.map((t) => t.dessins.length)).toEqual(Array(11).fill(5));
   expect(Object.keys(modeles).sort()).toEqual(dessins.map((e) => e.id).sort());
+});
+
+it('va du petit dessin simple au très grand dans chaque nouveau thème', () => {
+  for (const nom of ['Quête en pixels', 'Dragons', 'École de magie', 'Pâtisserie', 'Casse-noisette']) {
+    const zones = THEMES.find((t) => t.nom === nom)!.dessins.map((e) => e.zones);
+    expect(zones, nom).toEqual([...zones].sort((a, b) => a - b));
+    expect(zones[4] / zones[0], nom).toBeGreaterThan(5);
+  }
+});
+
+it('déplie un plan exactement comme il a été plié', () => {
+  const r = suite(4), l = 37, c = Array.from({ length: l * 50 }, (_, i) => (r() < 0.8 && i >= l ? 3 : Math.floor(r() * 256)));
+  expect([...deplier(plier(c, l), c.length, l)]).toEqual(c);
 });
 
 describe.each(dessins)('$titre', ({ id, zones }) => {

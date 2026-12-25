@@ -34,6 +34,14 @@ Code dans `src/conversion/`, écrit pour le projet. Le dépôt `paintbynumbersge
 - **Lien de test** : page privée hébergée sur claude.ai, visible par Bryan seul. Ce n'est pas l'adresse définitive.
 - **Le modèle des visages est rangé dans le fichier du worker** : certains hébergeurs refusent de servir un fichier `.bin`.
 
+## 25 décembre 2026 : cinq thèmes, du petit au géant
+
+- **Demande de Bryan** : façon Zelda en pixel art, pâtisserie, Harry Potter, dragons fantastiques réalistes, casse-noisette, avec du simple et du très dur.
+- **Univers inventés.** Le jeu et le dépôt sont publics : ni personnage, ni nom, ni symbole, ni lieu de ces univers. On garde le genre (aventure en pixels, école de magie), pas la marque. Pour les vrais personnages, il y a l'import. Le casse-noisette vient d'un conte et d'un ballet du XIXe siècle, libres de droits.
+- **La taille de la feuille varie.** Plus de zones sur la même feuille donnerait des miettes ; on agrandit donc la feuille, et chaque zone reste facile à toucher.
+- **Dragons modelés en 3D.** Des formes plates donnaient un résultat enfantin. Le modèle 3D apporte la lumière et le volume, et il sait quelle écaille est où : la découpe suit les écailles, sans deviner.
+- **Zones déjà découpées pour les dragons.** Le calcul 3D est trop lent pour un téléphone. Le jeu reçoit la carte des zones, compressée en texte.
+
 ## 23 décembre 2026 : des dessins plus coriaces
 
 - **Bryan demande plus de zones et du pixel art.** Deux thèmes de cinq dessins : « Grands défis » (626 à 795 zones, 22 à 25 couleurs) et « Pixel art » (624 à 758 zones, 18 à 20 couleurs). Les autres dessins ont 163 à 412 zones.
