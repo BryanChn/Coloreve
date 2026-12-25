@@ -73,7 +73,7 @@ main { height: 100vh; height: 100dvh; max-width: 640px; margin: auto; display: f
 .theme ul::-webkit-scrollbar { display: none; }
 .theme li { flex: none; width: 152px; scroll-snap-align: start; }
 .theme .image { position: relative; display: block; }
-.theme .image img { display: block; height: auto; aspect-ratio: 45 / 64; }
+.theme .image img { display: block; height: auto; aspect-ratio: 45 / 64; object-fit: cover; }
 .theme .titre { padding-right: 0; white-space: normal; line-height: 1.25; text-wrap: balance; }
 .fait { position: absolute; right: 8px; top: 8px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--sur-accent); }
 .fait svg { width: 20px; height: 20px; }

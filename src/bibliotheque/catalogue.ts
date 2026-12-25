@@ -11,6 +11,56 @@ export interface Theme { nom: string; dessins: Entree[] }
 
 export const THEMES: Theme[] = [
   {
+    nom: 'Casse-noisette',
+    dessins: [
+      { id: 'noisette-soldat', titre: 'Le petit soldat de bois', zones: 103, phrase: 'Voilà. Garde à vous, et bonne nuit.' },
+      { id: 'noisette-souris', titre: 'Le roi des souris', zones: 162, phrase: 'Voilà. Son trône sent un peu le fromage.' },
+      { id: 'noisette-ballerine', titre: 'La danseuse des neiges', zones: 240, phrase: 'Voilà. Elle tourne encore.' },
+      { id: 'noisette-parade', titre: 'La parade des trois soldats', zones: 415, phrase: 'Voilà. Le tambour donne le pas.' },
+      { id: 'noisette-ballet', titre: 'La grande soirée au théâtre', zones: 754, phrase: 'Voilà. Le rideau peut tomber, on applaudit.' },
+    ],
+  },
+  {
+    nom: 'Quête en pixels',
+    dessins: [
+      { id: 'quete-coffre', titre: 'Le coffre oublié', zones: 45, phrase: 'Voilà. Il attendait quelqu’un comme toi.' },
+      { id: 'quete-epee', titre: 'L’épée dans la pierre', zones: 248, phrase: 'Voilà. Elle a bougé, non ?' },
+      { id: 'quete-heroine', titre: 'L’aventurière et son renard', zones: 371, phrase: 'Voilà. La route est belle à deux.' },
+      { id: 'quete-donjon', titre: 'Le donjon aux six salles', zones: 1621, phrase: 'Voilà. Tu en connais tous les recoins.' },
+      { id: 'quete-colosse', titre: 'Le réveil du colosse', zones: 1910, phrase: 'Voilà. Il est immense, et plutôt gentil.' },
+    ],
+  },
+  {
+    nom: 'Dragons',
+    dessins: [
+      { id: 'dragon-oeil', titre: 'L’œil du dragon', zones: 153, phrase: 'Voilà. Lui aussi te regarde.' },
+      { id: 'dragon-braise', titre: 'Le dragon de braise', zones: 458, phrase: 'Voilà. Garde tes distances, il a chaud.' },
+      { id: 'dragon-glace', titre: 'Le dragon des glaces', zones: 688, phrase: 'Voilà. Le sommet est à lui.' },
+      { id: 'dragon-tempete', titre: 'Le serpent des tempêtes', zones: 837, phrase: 'Voilà. La mer se calme enfin.' },
+      { id: 'dragon-volcan', titre: 'Le seigneur du volcan', zones: 1010, phrase: 'Voilà. Même la lave retient son souffle.' },
+    ],
+  },
+  {
+    nom: 'École de magie',
+    dessins: [
+      { id: 'ecole-grimoire', titre: 'Le grimoire', zones: 47, phrase: 'Voilà. Il s’ouvrira quand il voudra.' },
+      { id: 'ecole-chat', titre: 'Le chat au chapeau', zones: 101, phrase: 'Voilà. C’est lui, le professeur.' },
+      { id: 'ecole-arbre', titre: 'L’école dans le grand arbre', zones: 347, phrase: 'Voilà. Les cours commencent à la nuit tombée.' },
+      { id: 'ecole-serre', titre: 'La serre enchantée', zones: 450, phrase: 'Voilà. N’approche pas trop les doigts.' },
+      { id: 'ecole-boutique', titre: 'La boutique aux sortilèges', zones: 750, phrase: 'Voilà. La maison ne reprend pas les œufs éclos.' },
+    ],
+  },
+  {
+    nom: 'Pâtisserie',
+    dessins: [
+      { id: 'patisserie-cupcake', titre: 'Le petit gâteau à la cerise', zones: 46, phrase: 'Voilà. La cerise, c’est pour toi.' },
+      { id: 'patisserie-macarons', titre: 'La pile de macarons', zones: 131, phrase: 'Voilà. Personne ne respire.' },
+      { id: 'patisserie-piece', titre: 'La pièce montée', zones: 312, phrase: 'Voilà. Fais un vœu.' },
+      { id: 'patisserie-tarte', titre: 'La grande tarte aux fruits', zones: 591, phrase: 'Voilà. On la coupe en combien ?' },
+      { id: 'patisserie-vitrine', titre: 'La vitrine du pâtissier', zones: 828, phrase: 'Voilà. Le chat a déjà choisi.' },
+    ],
+  },
+  {
     nom: 'Noël',
     dessins: [
       { id: 'noel-chat', titre: 'Le chat dans les guirlandes', zones: 269, phrase: 'Voilà. Le cadeau, c’était lui.' },
@@ -74,3 +124,5 @@ export const THEMES: Theme[] = [
 
 export const entree = (id: string | undefined) => (id ? THEMES.flatMap((t) => t.dessins).find((e) => e.id === id) : undefined);
 export const vignetteDe = (id: string) => `./bibliotheque/${id}.webp`;
+/** Un mot sur la taille du dessin, quand elle sort de l'ordinaire. */
+export const tailleDe = (zones: number) => (zones < 120 ? 'petit' : zones >= 1000 ? 'géant' : zones >= 600 ? 'grand' : '');
