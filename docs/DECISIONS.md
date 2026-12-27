@@ -75,3 +75,5 @@ Code dans `src/conversion/`, écrit pour le projet. Le dépôt `paintbynumbersge
 
 - **Le jeu garde son nom et son style.** Une direction « boîte de bonbons » (fond clair, nom Boulettes) a été étudiée, puis écartée par Bryan : il ne veut pas que le jeu change. « Boulettes » est le petit nom qui félicite à la fin d'un dessin, rien d'autre.
 - **Six bravos, choisis d'après le dessin.** Le même dessin rouvert dit toujours la même chose. La phrase propre à chaque dessin reste, en plus petit.
+- **Des idées de la maquette, pas son style.** Bryan veut plus de satisfaction et de joie, sans toucher au jeu, aux dessins ni aux couleurs. On reprend la barre des couleurs, les vibrations, les sons, le rebond, la vague et la pluie de billes. Le remplissage en glissant n'est pas repris : il changerait la façon de jouer.
+- **Sons calculés, pas de fichiers.** Quelques oscillateurs suffisent : rien à télécharger, et la note peut suivre l'avancée du dessin.

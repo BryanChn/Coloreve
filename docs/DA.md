@@ -60,8 +60,9 @@ Les couleurs du coloriage viennent de l'image. L'interface ne les modifie jamais
 ## Formes
 
 - Boutons en pilule, 48 px de haut. Zone tactile minimale : 44 px.
-- Pastilles de couleur : gouttes légèrement irrégulières, 56 px, avec un reflet clair en haut à gauche.
-- Autour de chaque pastille, un anneau d'accent se remplit avec la progression.
+- Barre des couleurs : une boîte de bonbons aux teintes de la pièce. Chaque bille brillante est dans une alvéole, son numéro dessous. Elle rétrécit à mesure qu'on s'en sert, un anneau d'accent se remplit autour, et il ne reste à la fin que son papier froissé.
+- La couleur en main se soulève et son numéro passe en accent.
+- Boutons avec un rebord plus sombre de 4 px en bas, qui s'enfoncent sous le doigt.
 - Pas de cadre autour du dessin : il va d'un bord à l'autre de l'écran.
 - Icônes au trait, 1,7 px, bouts arrondis.
 - Pas d'ombre portée. La profondeur vient de la lumière : papier clair, pièce sombre.
@@ -76,14 +77,16 @@ De haut en bas : titre et réglages (64 px), dessin sur toute la largeur, nom de
 |---|---|---|
 | Remplir une zone | La couleur part du doigt et s'étale, bord irrégulier, pigment plus dense au bord, départ vif puis ralenti | 720 ms |
 | Zone sèche | Bords un peu plus foncés, centre un peu plus clair | permanent |
-| Mauvaise couleur | Le chiffre de la zone grossit puis revient. Pas de rouge, pas de son | 420 ms |
-| Couleur terminée | Une lueur traverse ses zones de gauche à droite, coche sur la pastille, passage à la couleur suivante | 900 ms |
+| Remplir une zone, en plus | La zone s'écrase puis rebondit, neuf gouttes sautent autour du doigt, la bille de la palette rebondit | 520 ms |
+| Mauvaise couleur | Le chiffre de la zone grossit puis revient, la bonne bille se dandine. Pas de rouge, un son sourd | 460 ms |
+| Couleur terminée | Une vague part du doigt et soulève ses zones, la bille éclate en papier froissé, passage à la couleur suivante | 1,1 s |
 | Indice | La vue glisse vers une zone restante, dont le bord respire en framboise | 2,2 s |
 | Choix d'une couleur | La pastille grossit de 16 % avec un petit rebond | 300 ms |
-| Dernier coup de pinceau | Le dessin entier revient à l'écran, une lueur monte de bas en haut, puis la phrase de fin | 1,5 s |
+| Dernier coup de pinceau | Le dessin entier revient à l'écran, une lueur monte de bas en haut, puis le bravo arrive mot à mot sous une pluie de billes aux couleurs du dessin | 1,5 s, puis 3 s |
 
-- Vibrations, si le téléphone le permet : 8 ms par zone, 10-40-14 ms par couleur terminée, 15-60-30 ms à la fin.
-- Si le téléphone demande moins d'animations : la couleur apparaît d'un coup, la vue saute sans glisser, aucune lueur.
+- Vibrations, si le téléphone le permet : 12 ms par zone, 8 ms au choix d'une couleur, deux tapes de 6 ms si la couleur n'est pas la bonne, un petit rythme par couleur terminée, un plus long à la fin.
+- Sons : fabriqués par le jeu, gamme pentatonique, volume bas. Ils montent à mesure que les couleurs se terminent. On les coupe dans les réglages du coloriage.
+- Si le téléphone demande moins d'animations : la couleur apparaît d'un coup, la vue saute sans glisser, ni lueur, ni gouttes, ni pluie.
 - Une animation ne bloque jamais le geste suivant.
 
 ## Ton des textes
