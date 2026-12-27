@@ -48,6 +48,8 @@ main { height: 100vh; height: 100dvh; max-width: 640px; margin: auto; display: f
 
 /* Accueil */
 .defile .mot { margin: 0; }
+.nouveaute { display: flex; align-items: center; gap: 14px; }
+.nouveaute p { flex: 1; }
 .installer .cote { display: flex; gap: 24px; margin-top: 10px; }
 .accueil .barre { height: 80px; }
 .accueil .barre h1 { font-size: 29px; }

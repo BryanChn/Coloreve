@@ -99,6 +99,8 @@ writeFileSync(index, readFileSync(index, 'utf8').replace('<title>', '<meta name=
 writeFileSync(sw, readFileSync(sw, 'utf8').replace(/VERSION = '\w+'/, "VERSION = 'nouvelle'"));
 const version = (p) => p.locator('meta[name=version]').count();
 await page.reload();
+// Un doigt posé avant la fin du téléchargement : la page ne doit pas se recharger toute seule.
+await page.locator('h1').tap();
 for (let i = 0; i < 40 && !(await page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting)); i++) await page.waitForTimeout(200);
 verifier((await version(page)) === 0, 'la partie en cours garde son ancienne version');
 // Fermer puis rouvrir, comme sur un téléphone. Recharger le même onglet ne suffit pas toujours (voir docs/ETAT.md).
@@ -107,6 +109,20 @@ page = await ouvrir();
 await page.locator('meta[name=version]').waitFor({ state: 'attached', timeout: 10_000 });
 await page.locator('.carte').waitFor();
 verifier((await page.evaluate(() => caches.keys())).length === 1, 'nouvelle version prise, ancienne effacée, coloriage toujours là');
+
+// Jeu jamais relancé, comme une appli laissée ouverte : la version suivante se propose au retour.
+await page.getByRole('radio', { name: 'Bibliothèque' }).tap();
+writeFileSync(index, readFileSync(index, 'utf8').replace('content="2"', 'content="3"'));
+writeFileSync(sw, readFileSync(sw, 'utf8').replace("VERSION = 'nouvelle'", "VERSION = 'suivante'"));
+await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+const proposer = page.getByRole('button', { name: 'Mettre à jour' });
+await proposer.waitFor({ timeout: 15_000 });
+await page.screenshot({ path: join(sortie, 'nouvelle-version.png') });
+verifier((await page.locator('meta[name=version]').getAttribute('content')) === '2', 'la nouvelle version attend un accord');
+await proposer.tap();
+await page.locator('meta[name=version][content="3"]').waitFor({ state: 'attached', timeout: 10_000 });
+await page.locator('.carte').waitFor();
+verifier(!(await proposer.count()), 'mise à jour prise au bouton, coloriage toujours là');
 
 verifier(!dehors.length, 'aucune requête vers un autre site ' + dehors.join(' '));
 // La bibliothèque aussi doit marcher sans internet.
