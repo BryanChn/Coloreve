@@ -1,14 +1,18 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { entree } from '../bibliotheque/catalogue';
+import { bravo } from '../bravo';
 import type { Coloriage } from '../conversion/types';
 import { choisirDifficulte, MODES, useDifficulte, type Difficulte } from '../difficulte';
 import { enregistrerFichier, nomDeFichier } from '../enregistrer';
 import { Partie } from '../jeu/partie';
-import { css, enBlob, lireCouleurs, luminance, nuancer, Peinture, type RVB } from '../jeu/peinture';
+import { enBlob, lireCouleurs, Peinture, type RVB } from '../jeu/peinture';
+import { changerSon, retours, reveiller, useSon } from '../jeu/retours';
 import { Toile } from '../jeu/toile';
 import { changerPiece, usePiece } from '../piece';
 import { aller, retour } from '../route';
 import { charger, enregistrerAvancee, modifierFiche, sauveur, type Fiche } from '../stockage';
+import { Palette } from './Palette';
+import { Pluie } from './Pluie';
 import { Choix, Feuille, Icone, IconeNiveau, useUrl } from './communs';
 
 export const COTE_VIGNETTE = 480;
@@ -44,6 +48,8 @@ function Jeu({ fiche, original, partie, peinture }: Ouvert) {
   const toile = useRef<Toile | null>(null);
   const [fin, setFin] = useState(partie.finie);
   const [comparer, setComparer] = useState(false);
+  const [pluie, setPluie] = useState(false);
+  const [refus, setRefus] = useState<{ couleur: number } | null>(null);
   const [panne, setPanne] = useState(false);
   useSyncExternalStore(partie.abonner, () => partie.version);
 
@@ -52,7 +58,11 @@ function Jeu({ fiche, original, partie, peinture }: Ouvert) {
   useEffect(() => partie.abonner(() => { void sauver(); }), [partie, sauver]);
 
   useEffect(() => {
-    const t = new Toile(el.current!, partie, peinture, lireCouleurs(), { finie: () => setFin(true), cadrageChange: () => { void sauver(); } });
+    const t = new Toile(el.current!, partie, peinture, lireCouleurs(), {
+      finie: () => { setFin(true); setPluie(!matchMedia('(prefers-reduced-motion: reduce)').matches); retours.fin(); },
+      refus: (couleur) => setRefus({ couleur }),
+      cadrageChange: () => { void sauver(); },
+    });
     toile.current = t;
     return () => { t.detruire(); toile.current = null; };
   }, [partie, peinture, sauver]);
@@ -79,7 +89,7 @@ function Jeu({ fiche, original, partie, peinture }: Ouvert) {
       <header className="barre">
         <button className="rond" aria-label="Mes coloriages" onClick={retour}><Icone nom="retour" /></button>
         <h1>{fiche.titre}</h1>
-        {!fin && <button className="rond" onClick={() => setReglage(true)} aria-label={`Difficulté : ${mode.nom}`}><IconeNiveau niveau={mode.niveau} /></button>}
+        {!fin && <button className="rond" onClick={() => setReglage(true)} aria-label={`Difficulté et son : ${mode.nom}`}><IconeNiveau niveau={mode.niveau} /></button>}
         <button className="rond" onClick={changerPiece} aria-label={piece === 'nuit' ? 'Passer en mode jour' : 'Passer en mode nuit'}><Icone nom={piece === 'nuit' ? 'soleil' : 'lune'} /></button>
       </header>
       <div className="plateau">
@@ -92,57 +102,29 @@ function Jeu({ fiche, original, partie, peinture }: Ouvert) {
           <div className="ligne" style={partie.finie ? { visibility: 'hidden' } : undefined}>
             <div className="enmain"><p className="grand">{nomCouleur(partie.coloriage, active)}</p><p className="doux" aria-live="polite">encore {reste} zone{reste > 1 ? 's' : ''}</p></div>
             <button className="rond" aria-label="Voir tout le dessin" onClick={() => toile.current?.toutVoir()}><Icone nom="entier" /></button>
-            {mode.indices && <button className="bouton plein" onClick={() => toile.current?.donnerIndice()}>Un indice</button>}
+            {mode.indices && <button className="bouton plein" onClick={() => { reveiller(); retours.indice(); toile.current?.donnerIndice(); }}>Un indice</button>}
           </div>
-          <Palette partie={partie} />
+          <Palette partie={partie} refus={refus} />
         </footer>
       )}
+      {pluie && <Pluie palette={partie.coloriage.palette as RVB[]} finie={() => setPluie(false)} />}
       {reglage && <Reglage fermer={() => setReglage(false)} />}
     </main>
   );
 }
 
 function Reglage({ fermer }: { fermer: () => void }) {
-  const difficulte = useDifficulte();
+  const difficulte = useDifficulte(), son = useSon();
   return (
-    <Feuille titre="Difficulté" fermer={fermer}>
+    <Feuille titre="Réglages" fermer={fermer}>
+      <h3>Difficulté</h3>
       <Choix<Difficulte> nom="Difficulté" valeur={difficulte} choisir={choisirDifficulte}
         options={(Object.keys(MODES) as Difficulte[]).map((d) => [d, MODES[d].nom])} />
       <p className="doux explication" aria-live="polite">{MODES[difficulte].texte}</p>
+      <h3>Petits sons</h3>
+      <Choix<'oui' | 'non'> nom="Petits sons" valeur={son ? 'oui' : 'non'} choisir={(v) => { reveiller(); changerSon(v === 'oui'); }} options={[['oui', 'Avec'], ['non', 'Sans']]} />
       <button className="bouton plein" onClick={fermer}>Continuer</button>
     </Feuille>
-  );
-}
-
-function Palette({ partie }: { partie: Partie }) {
-  const rail = useRef<HTMLDivElement>(null);
-  const active = partie.active;
-  const premiere = useRef(true);
-  useEffect(() => {
-    const r = rail.current, p = r?.children[active] as HTMLElement | undefined;
-    if (!r || !p) return;
-    const saute = premiere.current || matchMedia('(prefers-reduced-motion: reduce)').matches;
-    r.scrollTo({ left: p.offsetLeft - r.clientWidth / 2 + p.offsetWidth / 2, behavior: saute ? 'auto' : 'smooth' });
-    premiere.current = false;
-  }, [active]);
-  return (
-    <div ref={rail} className="palette" role="group" aria-label="Couleurs">
-      {partie.coloriage.palette.map((c, i) => {
-        const reste = partie.reste(i), part = partie.faites[i] / partie.total[i];
-        return (
-          <button key={i} className="pastille" aria-pressed={i === active} disabled={!reste} onClick={() => partie.choisir(i)}
-            aria-label={`Couleur ${i + 1}${partie.coloriage.noms ? `, ${partie.coloriage.noms[i]}` : ''}, ${reste ? `reste ${reste}` : 'terminée'}`}>
-            <svg viewBox="0 0 64 64" aria-hidden="true">
-              <circle className="piste" cx="32" cy="32" r="29.5" />
-              <circle className="anneau" cx="32" cy="32" r="29.5" pathLength="100" strokeDasharray={`${part * 100} 100`} />
-              <path d="M32 8.5C45.5 8 56 18.5 55.5 32.500S45 55.8 31.5 55.5 8.3 45 8.5 31.5 19 9 32 8.500Z" style={{ fill: css(c as RVB), stroke: css(nuancer(c as RVB, -0.28)) }} />
-              <path className="reflet" d="M16.5 27C18 21 22 17 28 15.5" />
-            </svg>
-            <span style={{ color: luminance(c as RVB) > 0.56 ? '#2a1a20' : '#fff' }}>{reste ? i + 1 : <Icone nom="coche" />}</span>
-          </button>
-        );
-      })}
-    </div>
   );
 }
 
@@ -162,8 +144,8 @@ function Fin({ fiche, peinture, comparable, comparer, setComparer }: { fiche: Fi
   }, [image, fiche.titre]);
   return (
     <footer className="outils fin">
-      <p className="grand">{entree(fiche.modele)?.phrase ?? 'Voilà. Tout est en couleurs.'}</p>
-      <p className="doux" role="status">{mot || `${fiche.zones} zones, posées une à une.`}</p>
+      <p className="grand">{bravo(fiche.id).split(' ').map((m, i) => <Fragment key={i}>{i > 0 && ' '}<span style={{ animationDelay: `${i * 130}ms` }}>{m}</span></Fragment>)}</p>
+      <p className="doux" role="status">{mot || `${entree(fiche.modele)?.phrase ?? 'Tout est en couleurs.'} ${fiche.zones} zones, posées une à une.`}</p>
       <div className="ligne">
         <button className="bouton plein" disabled={!image} onClick={garder}>Garder l'image</button>
         {comparable && <button className="bouton" aria-pressed={comparer} onClick={() => setComparer(!comparer)}>{comparer ? 'Revenir au dessin' : 'Comparer'}</button>}
