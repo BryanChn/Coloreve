@@ -88,13 +88,13 @@ De haut en bas : titre et réglages (64 px), dessin sur toute la largeur, nom de
 
 ## Ton des textes
 
-On tutoie. Phrases courtes, calmes, sans point d'exclamation. On dit ce qui se passe, on ne félicite pas à outrance.
+On tutoie. Phrases courtes, calmes, sans point d'exclamation. On dit ce qui se passe, on ne félicite pas à outrance. Une seule exception, demandée par Bryan : le bravo de la fin.
 
 | Situation | Texte |
 |---|---|
 | Ce qui reste | « encore 3 zones » |
 | Aide | « Un indice » |
-| Fin | « Voilà. La nuit est toute en couleurs. » (à adapter à chaque dessin) |
+| Fin | « Bravo Boulettes ! », « Excellent Boulettes ! »… (`src/bravo.ts`), puis en petit une phrase propre au dessin : « La nuit est toute en couleurs. » |
 | Aucun coloriage | « Rien en cours. Choisis une image que tu aimes. » |
 | Conversion | « Je prépare ton coloriage… » |
 | Échec d'import | « Je n'arrive pas à lire cette image. Essaie avec une autre. » |

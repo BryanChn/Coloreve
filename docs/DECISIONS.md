@@ -70,3 +70,8 @@ Code dans `src/conversion/`, écrit pour le projet. Le dépôt `paintbynumbersge
 
 - **Les zones de la couleur en main ne s'allument plus.** Le jeu montrait tout de suite où colorier, alors que la joueuse veut du challenge. Cela change un point des instructions de départ (« zones de la couleur active mises en évidence »). L'indice reste là quand on bloque.
 - **Trois difficultés : Facile, Moyen, Difficile.** Elles règlent les aides, pas le dessin. Doux, Normal et Détaillé règlent le nombre de zones à l'import : les noms sont différents exprès. Moyen est le mode par défaut. Un seul réglage pour tous les coloriages, modifiable en pleine partie : personne ne reste coincé en Difficile.
+
+## 27 décembre 2026 : « Bravo Boulettes ! » à la fin
+
+- **Le jeu garde son nom et son style.** Une direction « boîte de bonbons » (fond clair, nom Boulettes) a été étudiée, puis écartée par Bryan : il ne veut pas que le jeu change. « Boulettes » est le petit nom qui félicite à la fin d'un dessin, rien d'autre.
+- **Six bravos, choisis d'après le dessin.** Le même dessin rouvert dit toujours la même chose. La phrase propre à chaque dessin reste, en plus petit.

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { entree } from '../bibliotheque/catalogue';
+import { bravo } from '../bravo';
 import type { Coloriage } from '../conversion/types';
 import { choisirDifficulte, MODES, useDifficulte, type Difficulte } from '../difficulte';
 import { enregistrerFichier, nomDeFichier } from '../enregistrer';
@@ -162,8 +163,8 @@ function Fin({ fiche, peinture, comparable, comparer, setComparer }: { fiche: Fi
   }, [image, fiche.titre]);
   return (
     <footer className="outils fin">
-      <p className="grand">{entree(fiche.modele)?.phrase ?? 'Voilà. Tout est en couleurs.'}</p>
-      <p className="doux" role="status">{mot || `${fiche.zones} zones, posées une à une.`}</p>
+      <p className="grand">{bravo(fiche.id)}</p>
+      <p className="doux" role="status">{mot || `${entree(fiche.modele)?.phrase ?? 'Tout est en couleurs.'} ${fiche.zones} zones, posées une à une.`}</p>
       <div className="ligne">
         <button className="bouton plein" disabled={!image} onClick={garder}>Garder l'image</button>
         {comparable && <button className="bouton" aria-pressed={comparer} onClick={() => setComparer(!comparer)}>{comparer ? 'Revenir au dessin' : 'Comparer'}</button>}
