@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { changerPiece, usePiece } from '../piece';
 import { aller } from '../route';
 import { lireCouleurs, Peinture, enBlob } from '../jeu/peinture';
-import { installer, remettreAPlusTard, useInstallation } from '../pwa/installer';
+import { installer, mettreAJour, remettreAPlusTard, useInstallation, useNouveaute } from '../pwa/installer';
 import { charger, lister, modifierFiche, recommencer, suivreFiches, supprimer, type Fiche } from '../stockage';
 import { Bibliotheque } from './Bibliotheque';
 import { Choix, Feuille, Icone, useUrl } from './communs';
@@ -25,7 +25,7 @@ export function Accueil({ importer }: { importer: (f: Blob) => void }) {
   const [menu, setMenu] = useState<Fiche | null>(null);
   const [coller, setColler] = useState(false);
   const [secours, setSecours] = useState(false);
-  const installation = useInstallation();
+  const installation = useInstallation(), nouveaute = useNouveaute();
   const [rayon, setRayon] = useState<string | null>(null);
   const [onglet, setOnglet] = useState(dernierOnglet);
 
@@ -82,6 +82,12 @@ export function Accueil({ importer }: { importer: (f: Blob) => void }) {
 
       <div className="defile" key={vu} ref={liste} onScroll={(e) => { hauteurs[vu] = e.currentTarget.scrollTop; }}>
         {panne && <p className="mot" role="alert">Le navigateur refuse l'accès à tes coloriages enregistrés. S'il est en navigation privée, ouvre le jeu dans une fenêtre normale.</p>}
+        {nouveaute && (
+          <section className="mot nouveaute" role="status">
+            <p>Une nouvelle version est prête. Tes coloriages ne bougent pas.</p>
+            <button className="bouton plein" onClick={mettreAJour}>Mettre à jour</button>
+          </section>
+        )}
         {installation && (
           <section className="mot installer">
             <p>{installation === 'bouton' ? "Garde Colorêve sur ton écran d'accueil : il s'ouvrira comme une appli, même sans internet." : "Garde Colorêve sur ton écran d'accueil avant de commencer : touche Partager, puis « Sur l'écran d'accueil »."}</p>
