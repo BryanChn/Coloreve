@@ -97,7 +97,7 @@ On tutoie. Phrases courtes, calmes, sans point d'exclamation. On dit ce qui se p
 |---|---|
 | Ce qui reste | « encore 3 zones » |
 | Aide | « Un indice » |
-| Fin | « Bravo Boulettes ! », « Excellent Boulettes ! »… (`src/bravo.ts`), puis en petit une phrase propre au dessin : « La nuit est toute en couleurs. » |
+| Fin | « Bravo Boulette ! », « Excellent Boulette ! »… (`src/bravo.ts`), puis en petit une phrase propre au dessin : « La nuit est toute en couleurs. » |
 | Aucun coloriage | « Rien en cours. Choisis une image que tu aimes. » |
 | Conversion | « Je prépare ton coloriage… » |
 | Échec d'import | « Je n'arrive pas à lire cette image. Essaie avec une autre. » |
