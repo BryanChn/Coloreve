@@ -133,7 +133,7 @@ main { height: 100vh; height: 100dvh; max-width: 640px; margin: auto; display: f
 .pastille:disabled { opacity: .45; cursor: default; }
 .fin { padding-bottom: 22px; animation: monte .6s ease-out; }
 .fin .grand { font-size: 27px; padding: 0 20px; }
-.fin .doux { padding: 6px 20px 16px; }
+.fin .doux { padding: 6px 20px 16px; text-wrap: balance; }
 .fin .bouton { flex: 1; }
 @keyframes monte { from { opacity: 0; transform: translateY(16px); } }
 .comparer { position: absolute; inset: 0; display: grid; place-items: center; background: var(--fond); container-type: size; }

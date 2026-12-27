@@ -193,7 +193,7 @@ for (let tour = 0; tour < 4000; tour++) {
 console.log(`${base.zones.length} zones, ${indices} indices`);
 await attendre(1400);
 await photo('14-lueur-finale');
-await page.getByText('Voilà.').waitFor({ timeout: 8000 });
+await page.getByText('Boulettes').waitFor({ timeout: 8000 });
 await attendre(1200);
 await photo('15-fini');
 await page.getByRole('button', { name: 'Comparer' }).tap();
