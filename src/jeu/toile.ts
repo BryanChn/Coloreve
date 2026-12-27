@@ -7,10 +7,11 @@
 import type { Coloriage } from '../conversion/types';
 import type { Partie } from './partie';
 import { css, nuancer, POLICE, type Couleurs, type Peinture, type RVB } from './peinture';
+import { retours, reveiller } from './retours';
 import { zoneSous, zoneVisee } from './toucher';
 import { borner, centrerSur, echelleEntiere, echelleMax, versCadrage, zoomer, type Cadre, type Vue } from './vue';
 
-const DUREE = { tache: 720, refus: 420, couleur: 900, indice: 2200, fin: 1500, glisse: 480 };
+const DUREE = { tache: 720, eclat: 520, refus: 420, couleur: 1100, indice: 2200, fin: 1500, glisse: 480 };
 const APPUI_LONG = 420;
 /** Au-delà de ce déplacement (px), un appui devient un glissement. */
 const TREMBLEMENT = 9;
@@ -18,10 +19,11 @@ const TREMBLEMENT = 9;
 const FINESSE = 1.75, PIXELS_MONDE = 4.2e6;
 
 interface Tache { zone: number; x: number; y: number; portee: number; phase: number; debut: number }
+/** Gouttes projetées quand une zone se remplit, en pixels d'écran autour du doigt. */
+interface Eclat { x: number; y: number; teinte: RVB; debut: number; gouttes: { a: number; loin: number; r: number }[] }
 interface Couche { toile: HTMLCanvasElement; g: CanvasRenderingContext2D }
 const couche = (): Couche => { const toile = document.createElement('canvas'); return { toile, g: toile.getContext('2d')! }; };
 
-const vibrer = (motif: number | number[]) => { try { navigator.vibrate?.(motif); } catch { /* le téléphone ne sait pas */ } };
 const ralentir = (t: number) => 1 - (1 - t) ** 3;
 
 export class Toile {
@@ -39,7 +41,8 @@ export class Toile {
 
   private taches: Tache[] = [];
   private refus: { zone: number; debut: number } | null = null;
-  private lueur: { couleur: number; debut: number } | null = null;
+  private eclats: Eclat[] = [];
+  private lueur: { couleur: number; x: number; y: number; debut: number } | null = null;
   private indice: { zone: number; debut: number } | null = null;
   private dernierIndice = -1;
   private fin: number | null = null;
@@ -62,7 +65,7 @@ export class Toile {
     private readonly partie: Partie,
     private readonly peinture: Peinture,
     private couleurs: Couleurs,
-    private readonly evenements: { finie: () => void; cadrageChange: () => void },
+    private readonly evenements: { finie: () => void; refus: (couleur: number) => void; cadrageChange: () => void },
   ) {
     this.c = partie.coloriage;
     this.finesse = Math.min(FINESSE, Math.sqrt(PIXELS_MONDE / (this.c.largeur * this.c.hauteur)));
@@ -176,6 +179,7 @@ export class Toile {
   private poser = (e: PointerEvent) => {
     if (e.button > 0) return;
     try { this.el.setPointerCapture(e.pointerId); } catch { /* doigt déjà levé */ }
+    reveiller();
     const p = this.position(e);
     this.doigts.set(e.pointerId, p);
     if (this.glisse) { this.glisse = null; this.vueChange(); }
@@ -186,7 +190,7 @@ export class Toile {
       if (!this.appui) return;
       this.appui = null;
       const z = zoneSous(this.c, ...this.dessinSous(p));
-      if (z >= 0 && !this.partie.remplies[z]) { this.partie.choisir(this.c.zones[z].couleur); vibrer(18); }
+      if (z >= 0 && !this.partie.remplies[z]) { this.partie.choisir(this.c.zones[z].couleur); retours.choix(); }
     }, APPUI_LONG);
   };
 
@@ -239,16 +243,21 @@ export class Toile {
     const vise = zoneVisee(this.partie, ...this.dessinSous(p), this.vue.e);
     if (vise.zone < 0 || this.partie.remplies[vise.zone]) return;
     const maintenant = performance.now(), couleur = this.c.zones[vise.zone].couleur;
-    if (couleur !== this.partie.active) { this.refus = { zone: vise.zone, debut: maintenant }; this.demander(); return; }
+    if (couleur !== this.partie.active) { this.refus = { zone: vise.zone, debut: maintenant }; retours.refus(); this.evenements.refus(couleur); this.demander(); return; }
     const b = this.peinture.boites[vise.zone];
     const portee = Math.max(...[b.x0, b.x1].flatMap((x) => [b.y0, b.y1].map((y) => Math.hypot(x - vise.x, y - vise.y))));
     // La tache est créée avant de remplir : l'abonné sait ainsi que la zone est encore en train de se peindre.
     this.taches.push({ zone: vise.zone, x: vise.x, y: vise.y, portee, phase: Math.random() * 6, debut: this.calme.matches ? -Infinity : maintenant });
     if (this.indice?.zone === vise.zone) this.indice = null;
     const effet = this.partie.remplir(vise.zone);
-    vibrer(effet === 'fini' ? [15, 60, 30] : effet === 'couleurFinie' ? [10, 40, 14] : 8);
-    const calme = this.calme.matches;
-    if (effet === 'couleurFinie' && !calme) this.lueur = { couleur, debut: maintenant + DUREE.tache * 0.7 };
+    const calme = this.calme.matches, couleurs = this.c.palette.length, finies = this.c.palette.filter((_, i) => !this.partie.reste(i)).length;
+    if (effet === 'couleurFinie') retours.couleur(finies, couleurs); else retours.zone(finies, couleurs);
+    if (!calme) {
+      const depart = Math.random() * 6;
+      this.eclats.push({ x: vise.x, y: vise.y, teinte: this.c.palette[couleur] as RVB, debut: maintenant,
+        gouttes: Array.from({ length: 9 }, (_, i) => ({ a: depart + (i / 9) * 2 * Math.PI + Math.random() * 0.5, loin: 26 + Math.random() * 30, r: 2.5 + Math.random() * 3.5 })) });
+      if (effet === 'couleurFinie') this.lueur = { couleur, x: vise.x, y: vise.y, debut: maintenant + 180 };
+    }
     if (effet === 'fini') {
       const attente = calme ? 0 : DUREE.tache;
       const s = this.ecoutes.signal;
@@ -371,8 +380,9 @@ export class Toile {
     dessin();
     this.ecrireChiffres(t);
     if (this.fin !== null) this.monter(t);
+    this.eclabousser(t);
 
-    if (this.taches.length || this.lueur || this.indice || this.refus || this.glisse || this.fin !== null) this.demander();
+    if (this.taches.length || this.eclats.length || this.lueur || this.indice || this.refus || this.glisse || this.fin !== null) this.demander();
   }
 
   /** La couleur part du doigt et gagne toute la zone, avec un bord irrégulier et plus dense. */
@@ -386,6 +396,8 @@ export class Toile {
     }
     tache.closePath();
     g.save();
+    // La zone s'écrase puis rebondit pendant que la couleur la gagne.
+    this.gonfler(q.zone, 6, Math.sin(part * 3 * Math.PI) * (1 - part) ** 2);
     g.clip(chemin, 'evenodd');
     g.fillStyle = css(teinte);
     g.fill(tache);
@@ -396,20 +408,56 @@ export class Toile {
     g.restore();
   }
 
-  /** Couleur terminée : une lueur passe sur ses zones, de gauche à droite. */
+  /** Grossit une zone autour de son chiffre. Son bord ne bouge jamais de plus de `bord` pixels d'écran : une grande zone ne déborde pas. */
+  private gonfler(zone: number, bord: number, force: number) {
+    const z = this.c.zones[zone], b = this.peinture.boites[zone];
+    const loin = Math.max(z.x - b.x0, b.x1 - z.x, z.y - b.y0, b.y1 - z.y) * this.vue.e;
+    const k = 1 + Math.min(0.22, bord / Math.max(1, loin)) * force;
+    this.g.translate(z.x, z.y);
+    this.g.scale(k, k);
+    this.g.translate(-z.x, -z.y);
+  }
+
+  /** Couleur terminée : une vague part du doigt et soulève ses zones une à une. */
   private briller(t: number) {
-    const { couleur, debut } = this.lueur!, p = (t - debut) / DUREE.couleur;
+    const { couleur, x, y, debut } = this.lueur!, p = (t - debut) / DUREE.couleur, { g } = this;
     if (p >= 1) { this.lueur = null; return; }
     if (p < 0) return;
-    this.g.fillStyle = '#fff6e0';
+    const portee = Math.hypot(this.c.largeur, this.c.hauteur), teinte = css(this.c.palette[couleur] as RVB);
     this.c.zones.forEach((z, i) => {
       if (z.couleur !== couleur) return;
-      const q = (p - (z.x / this.c.largeur) * 0.4) / 0.6;
+      const q = (p - (Math.hypot(z.x - x, z.y - y) / portee) * 0.6) / 0.4;
       if (q <= 0 || q >= 1) return;
-      this.g.globalAlpha = 0.45 * Math.sin(q * Math.PI);
-      this.g.fill(this.peinture.chemins[i], 'evenodd');
+      const haut = Math.sin(q * Math.PI);
+      g.save();
+      this.gonfler(i, 9, haut);
+      g.fillStyle = teinte;
+      g.fill(this.peinture.chemins[i], 'evenodd');
+      g.globalAlpha = 0.5 * haut;
+      g.fillStyle = '#fff6e0';
+      g.fill(this.peinture.chemins[i], 'evenodd');
+      g.restore();
     });
-    this.g.globalAlpha = 1;
+  }
+
+  /** Quelques gouttes sautent autour du doigt, qui cache la zone au moment où elle se remplit. */
+  private eclabousser(t: number) {
+    this.eclats = this.eclats.filter((q) => t - q.debut < DUREE.eclat);
+    const { g } = this, { e, x, y } = this.vue;
+    if (this.eclats.length) g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    for (const q of this.eclats) {
+      const p = Math.max(0, (t - q.debut) / DUREE.eclat), avance = ralentir(p);
+      g.fillStyle = css(q.teinte);
+      // Le liseré clair les détache d'un fond de la même couleur.
+      g.strokeStyle = 'rgba(255,248,235,.85)';
+      g.lineWidth = 1.2;
+      for (const o of q.gouttes) {
+        g.beginPath();
+        g.arc(q.x * e + x + Math.cos(o.a) * o.loin * avance, q.y * e + y + Math.sin(o.a) * o.loin * avance + 14 * p * p, o.r * (1 - p * p), 0, 7);
+        g.fill();
+        g.stroke();
+      }
+    }
   }
 
   private respirer(t: number) {

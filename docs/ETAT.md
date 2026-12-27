@@ -7,11 +7,13 @@
 - **Étape 3, jeu jouable** : faite, voir la [spécification](specs/etape-3-jeu-jouable.md). Importer, recadrer, colorier, sauvegarder, ranger, terminer, comparer, garder l'image.
 - **Étape 4, bibliothèque et finitions** : faite sur `develop`. Installation, hors ligne, sauvegarde de secours, et [bibliothèque](specs/etape-4-bibliotheque.md) de 55 dessins en 11 thèmes. Les cinq derniers thèmes (Casse-noisette, Quête en pixels, Dragons, École de magie, Pâtisserie) vont chacun du petit dessin simple au très grand.
 
+- **Récompenses** : barre des couleurs en billes, vibrations, sons, rebond, vague, pluie de fin et « Bravo Boulettes ! ». Sur `develop`, pas encore en ligne. À vérifier sur un vrai téléphone : force des vibrations, volume des sons.
+
 ## Essayer le jeu
 
 `npm install`, puis `npm run dev`. Pour rejouer une partie entière au format téléphone, avec captures : `npm run build`, puis `npm run partie -- tests/images/animal.jpg captures normal` (variable `CHROMIUM` = chemin du navigateur).
 
-Où trouver quoi : `src/jeu/partie.ts` (règles), `src/jeu/toile.ts` (gestes et animations), `src/jeu/peinture.ts` (aspect d'une zone), `src/stockage.ts` (sauvegarde), `src/ecrans/` (écrans).
+Où trouver quoi : `src/jeu/partie.ts` (règles), `src/jeu/toile.ts` (gestes et animations), `src/jeu/peinture.ts` (aspect d'une zone), `src/jeu/retours.ts` (vibrations et sons), `src/stockage.ts` (sauvegarde), `src/ecrans/` (écrans).
 
 ## Travailler sur la bibliothèque
 
