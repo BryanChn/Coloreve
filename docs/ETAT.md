@@ -7,7 +7,7 @@
 - **Étape 3, jeu jouable** : faite, voir la [spécification](specs/etape-3-jeu-jouable.md). Importer, recadrer, colorier, sauvegarder, ranger, terminer, comparer, garder l'image.
 - **Étape 4, bibliothèque et finitions** : faite sur `develop`. Installation, hors ligne, sauvegarde de secours, et [bibliothèque](specs/etape-4-bibliotheque.md) de 55 dessins en 11 thèmes. Les cinq derniers thèmes (Casse-noisette, Quête en pixels, Dragons, École de magie, Pâtisserie) vont chacun du petit dessin simple au très grand.
 
-- **Récompenses** : barre des couleurs en billes, vibrations, sons, rebond, vague, pluie de fin et « Bravo Boulettes ! ». Sur `develop`, pas encore en ligne. À vérifier sur un vrai téléphone : force des vibrations, volume des sons.
+- **Récompenses** : barre des couleurs en billes, vibrations, sons, rebond, vague, pluie de fin et « Bravo Boulettes ! ». En ligne depuis le 27 décembre 2026. À vérifier sur un vrai téléphone : force des vibrations, volume des sons.
 
 ## Essayer le jeu
 
